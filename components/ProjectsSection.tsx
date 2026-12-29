@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Project, NavSection } from '../types';
 import ProjectCard, { isProjectMatchingRole } from './ProjectCard';
 import { FEATURED_PROJECTS, ARCHIVE_PROJECTS } from '../constants';
@@ -15,16 +15,21 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
 }) => {
   const { roleFilter, setRoleFilter } = useRecruiter();
 
-  const allProjects = [...FEATURED_PROJECTS, ...ARCHIVE_PROJECTS];
-  const matchingProjects = allProjects.filter(p => isProjectMatchingRole(p, roleFilter));
-  const totalMatching = matchingProjects.length;
+  const allProjects = useMemo(() => [...FEATURED_PROJECTS, ...ARCHIVE_PROJECTS], []);
+  const totalMatching = useMemo(
+    () => allProjects.filter(p => isProjectMatchingRole(p, roleFilter)).length,
+    [allProjects, roleFilter]
+  );
 
-  const ROLE_OPTIONS: { id: 'all' | 'ai-ml' | 'fullstack' | 'data-eng'; label: string; count: number }[] = [
-    { id: 'all', label: 'All Projects', count: allProjects.length },
-    { id: 'ai-ml', label: 'AI / ML', count: allProjects.filter(p => isProjectMatchingRole(p, 'ai-ml')).length },
-    { id: 'fullstack', label: 'Full-Stack', count: allProjects.filter(p => isProjectMatchingRole(p, 'fullstack')).length },
-    { id: 'data-eng', label: 'Data Eng', count: allProjects.filter(p => isProjectMatchingRole(p, 'data-eng')).length },
-  ];
+  const ROLE_OPTIONS: { id: 'all' | 'ai-ml' | 'fullstack' | 'data-eng'; label: string; count: number }[] = useMemo(
+    () => [
+      { id: 'all', label: 'All Projects', count: allProjects.length },
+      { id: 'ai-ml', label: 'AI / ML', count: allProjects.filter(p => isProjectMatchingRole(p, 'ai-ml')).length },
+      { id: 'fullstack', label: 'Full-Stack', count: allProjects.filter(p => isProjectMatchingRole(p, 'fullstack')).length },
+      { id: 'data-eng', label: 'Data Eng', count: allProjects.filter(p => isProjectMatchingRole(p, 'data-eng')).length },
+    ],
+    [allProjects]
+  );
 
   return (
     <>
@@ -84,7 +89,7 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => setRoleFilter(opt.id)}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer ${
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-[color,background-color,border-color,box-shadow,transform] duration-150 cursor-pointer ${
                     isActive
                       ? 'bg-neo-yellow text-black border-2 border-black shadow-neo-sm font-black -translate-y-0.5'
                       : 'bg-white text-gray-700 hover:text-black hover:bg-canvas border-2 border-black/30 hover:border-black font-bold'
@@ -155,7 +160,7 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 font-mono text-xs sm:text-sm font-bold px-5 py-2.5
               bg-neo-yellow text-black border-2 border-black shadow-neo-sm
-              hover:bg-neo-green hover:shadow-neo active:translate-x-0.5 active:translate-y-0.5 transition-all whitespace-nowrap"
+              hover:bg-neo-green hover:shadow-neo active:translate-x-0.5 active:translate-y-0.5 transition-[background-color,box-shadow,transform] duration-150 whitespace-nowrap"
           >
             <span>Visit GitHub Profile</span>
             <ArrowRight size={14} />

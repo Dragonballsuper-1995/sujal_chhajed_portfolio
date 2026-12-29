@@ -1,10 +1,34 @@
-import React, { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, FileText, Sparkles, Terminal, ArrowUpRight } from 'lucide-react';
 import { NavSection } from '../types';
 import { PERSONAL_INFO } from '../constants';
 import AsciiPhoto, { PhotoColorMode } from './AsciiPhoto';
 import AsciiGlitchText from './AsciiGlitchText';
+
+const LG_MEDIA_QUERY = '(min-width: 1024px)';
+
+const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+const remap = (p: number, inMin: number, inMax: number, outMin: number, outMax: number): number => {
+  const t = clamp01((p - inMin) / (inMax - inMin));
+  return outMin + t * (outMax - outMin);
+};
+
+const useIsDesktop = (): boolean => {
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia(LG_MEDIA_QUERY).matches : true
+  );
+
+  useEffect(() => {
+    const mql = window.matchMedia(LG_MEDIA_QUERY);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+
+  return isDesktop;
+};
 
 interface HeroAboutStageProps {
   scrollToSection: (id: NavSection) => void;
@@ -33,44 +57,124 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
   openResumeModal,
   photoColorMode = 'photo-rgb',
 }) => {
+  const isDesktop = useIsDesktop();
   const desktopTrackRef = useRef<HTMLDivElement>(null);
-  // ── Desktop Scroll Animations ──────────────────────────────────────────
-  const { scrollYProgress } = useScroll({
-    target: desktopTrackRef,
-    offset: ['start start', 'end end'],
-  });
+  const heroLayerRef = useRef<HTMLDivElement>(null);
+  const aboutContainerRef = useRef<HTMLDivElement>(null);
+  const aboutHeaderRef = useRef<HTMLDivElement>(null);
+  const aboutLeftRef = useRef<HTMLDivElement>(null);
+  const aboutRightRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  // Hero Content: visible at start, fades out & gently translates up
-  const heroOpacity = useTransform(scrollYProgress, [0.0, 0.28], [1, 0]);
-  const heroY = useTransform(scrollYProgress, [0.0, 0.28], [0, -60]);
+  // ── Desktop Scroll-Linked 3D Flip (Native rAF + ResizeObserver, zero framer-motion) ──
+  useEffect(() => {
+    if (!isDesktop) return;
+    const track = desktopTrackRef.current;
+    if (!track) return;
 
-  // Profile Card: 3D Flip & Scale Morph (Hero -> About)
-  // Initially placed so ~35-40% (~140-160px) peeks above the viewport bottom.
-  // On scroll, moves up smoothly to its centered place in the About section.
-  const cardScale = useTransform(scrollYProgress, [0.08, 0.62], [0.70, 1.0]);
-  const cardY = useTransform(scrollYProgress, (progress) => {
-    const t = Math.min(1, Math.max(0, progress / 0.58));
-    const factor = 1 - t;
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
-    // Pushes card down so ~35-40% (~140-160px) is visible at bottom of screen in Hero
-    const initialOffset = Math.max(240, vh * 0.38);
-    return factor * initialOffset;
-  });
-  const cardRotateY = useTransform(scrollYProgress, [0.08, 0.62], [0, 180]);
+    let vh = window.innerHeight || 900;
+    let trackTop = 0;
+    let scrollable = 1;
+    let ticking = false;
 
-  // About Section elements: enter cleanly as the card completes its flip
-  const aboutHeaderOpacity = useTransform(scrollYProgress, [0.35, 0.65], [0, 1]);
-  const aboutHeaderY = useTransform(scrollYProgress, [0.35, 0.65], [-25, 0]);
+    const measure = () => {
+      vh = window.innerHeight || 900;
+      const rect = track.getBoundingClientRect();
+      trackTop = rect.top + window.scrollY;
+      scrollable = Math.max(1, track.offsetHeight - vh);
+    };
 
-  const aboutLeftX = useTransform(scrollYProgress, [0.40, 0.72], [-70, 0]);
-  const aboutLeftOpacity = useTransform(scrollYProgress, [0.40, 0.70], [0, 1]);
+    const applyProgress = () => {
+      const p = clamp01((window.scrollY - trackTop) / scrollable);
 
-  const aboutRightX = useTransform(scrollYProgress, [0.42, 0.75], [70, 0]);
-  const aboutRightOpacity = useTransform(scrollYProgress, [0.42, 0.72], [0, 1]);
+      // Hero content: fades out & translates up
+      const heroEl = heroLayerRef.current;
+      if (heroEl) {
+        const opacity = remap(p, 0.0, 0.28, 1, 0);
+        const y = remap(p, 0.0, 0.28, 0, -60);
+        heroEl.style.opacity = `${opacity}`;
+        heroEl.style.transform = `translate3d(0, ${y}px, 0)`;
+        heroEl.style.pointerEvents = p < 0.28 ? 'auto' : 'none';
+      }
 
-  // Pointer event switches to prevent invisible layer blocking clicks
-  const heroPointerEvents = useTransform(scrollYProgress, (v) => (v < 0.28 ? 'auto' : 'none'));
-  const aboutPointerEvents = useTransform(scrollYProgress, (v) => (v > 0.35 ? 'auto' : 'none'));
+      // About pointer events
+      const aboutPointer = p > 0.35 ? 'auto' : 'none';
+      if (aboutContainerRef.current) {
+        aboutContainerRef.current.style.pointerEvents = aboutPointer;
+      }
+
+      // Profile card: 3D Flip & Scale Morph (Hero -> About)
+      const cardEl = cardRef.current;
+      if (cardEl) {
+        const cardScale = remap(p, 0.08, 0.62, 0.7, 1.0);
+        const t = clamp01(p / 0.58);
+        const initialOffset = Math.max(240, vh * 0.38);
+        const cardY = (1 - t) * initialOffset;
+        const cardRotateY = remap(p, 0.08, 0.62, 0, 180);
+        cardEl.style.transform = `perspective(1200px) translate3d(0, ${cardY}px, 0) scale(${cardScale}) rotateY(${cardRotateY}deg)`;
+      }
+
+      // About header
+      const headerEl = aboutHeaderRef.current;
+      if (headerEl) {
+        const opacity = remap(p, 0.35, 0.65, 0, 1);
+        const y = remap(p, 0.35, 0.65, -25, 0);
+        headerEl.style.opacity = `${opacity}`;
+        headerEl.style.transform = `translate3d(0, ${y}px, 0)`;
+        headerEl.style.pointerEvents = aboutPointer;
+      }
+
+      // About left column
+      const leftEl = aboutLeftRef.current;
+      if (leftEl) {
+        const x = remap(p, 0.4, 0.72, -70, 0);
+        const opacity = remap(p, 0.4, 0.7, 0, 1);
+        leftEl.style.opacity = `${opacity}`;
+        leftEl.style.transform = `translate3d(${x}px, 0, 0)`;
+        leftEl.style.pointerEvents = aboutPointer;
+      }
+
+      // About right column
+      const rightEl = aboutRightRef.current;
+      if (rightEl) {
+        const x = remap(p, 0.42, 0.75, 70, 0);
+        const opacity = remap(p, 0.42, 0.72, 0, 1);
+        rightEl.style.opacity = `${opacity}`;
+        rightEl.style.transform = `translate3d(${x}px, 0, 0)`;
+        rightEl.style.pointerEvents = aboutPointer;
+      }
+
+      ticking = false;
+    };
+
+    const schedule = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(applyProgress);
+      }
+    };
+
+    const handleResize = () => {
+      measure();
+      applyProgress();
+    };
+
+    measure();
+    applyProgress();
+
+    const ro = new ResizeObserver(handleResize);
+    ro.observe(track);
+    ro.observe(document.documentElement);
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isDesktop]);
 
   return (
     <div className="relative w-full">
@@ -81,14 +185,16 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
       {/* ══════════════════════════════════════════════════════════════════════
           DESKTOP VIEWPORT: Pinned 3D Scroll Stage (>= 1024px)
           ══════════════════════════════════════════════════════════════════════ */}
+      {isDesktop ? (
       <div
         ref={desktopTrackRef}
-        className="hidden lg:block relative w-full h-[160vh]"
+        className="relative w-full h-[160vh]"
       >
         <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-center">
           {/* ── 1. Hero Content Layer: Vertically Centered ── */}
-          <motion.div
-            style={{ opacity: heroOpacity, y: heroY, pointerEvents: heroPointerEvents }}
+          <div
+            ref={heroLayerRef}
+            style={{ opacity: 1, transform: 'translate3d(0, 0px, 0)', pointerEvents: 'auto' }}
             className="absolute inset-x-0 inset-y-0 pt-16 pb-20 px-8 max-w-6xl mx-auto flex flex-col justify-center items-start z-30 pointer-events-auto"
           >
             {/* Availability Badge */}
@@ -139,7 +245,7 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                   bg-neo-yellow text-black border-2 border-black
                   shadow-neo hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-neo-lg
                   active:translate-x-1 active:translate-y-1 active:shadow-neo-press
-                  transition-all duration-150 group cursor-pointer"
+                  transition-[transform,box-shadow] duration-150 group cursor-pointer"
               >
                 <span>Explore Projects</span>
                 <ArrowDown size={14} className="group-hover:translate-y-0.5 transition-transform" />
@@ -159,16 +265,18 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
               <span className="text-black/30 font-bold">•</span>
               <span className="font-medium">Offline-First LWW Cross-Device Sync</span>
             </div>
-          </motion.div>
+          </div>
 
           {/* ── 2. About Section & The Single Shared Profile Card ── */}
-          <motion.div
-            style={{ pointerEvents: aboutPointerEvents }}
+          <div
+            ref={aboutContainerRef}
+            style={{ pointerEvents: 'none' }}
             className="relative max-w-6xl mx-auto px-8 w-full z-20"
           >
             {/* About Section Header */}
-            <motion.div
-              style={{ opacity: aboutHeaderOpacity, y: aboutHeaderY, pointerEvents: aboutPointerEvents }}
+            <div
+              ref={aboutHeaderRef}
+              style={{ opacity: 0, transform: 'translate3d(0, -25px, 0)', pointerEvents: 'none' }}
               className="mb-8"
             >
               <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -184,13 +292,14 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                 Architecting deterministic, production-hardened machine learning systems and
                 high-throughput web applications.
               </p>
-            </motion.div>
+            </div>
 
             {/* 3-Column Composition */}
             <div className="grid grid-cols-12 gap-6 items-center">
               {/* ── Left Column: Greeting & Identity ── */}
-              <motion.div
-                style={{ x: aboutLeftX, opacity: aboutLeftOpacity, pointerEvents: aboutPointerEvents }}
+              <div
+                ref={aboutLeftRef}
+                style={{ opacity: 0, transform: 'translate3d(-70px, 0, 0)', pointerEvents: 'none' }}
                 className="col-span-4 flex flex-col justify-between space-y-6"
               >
                 <div>
@@ -212,16 +321,14 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                     Undergraduate in Computer Science &amp; Engineering
                   </p>
                 </div>
-              </motion.div>
+              </div>
 
               {/* ── Center Column: THE ONLY PROFILE CARD (Scroll-Linked 3D Flip) ── */}
               <div className="col-span-4 flex justify-center items-center">
-                <motion.div
+                <div
+                  ref={cardRef}
                   style={{
-                    scale: cardScale,
-                    y: cardY,
-                    rotateY: cardRotateY,
-                    perspective: 1200,
+                    transform: 'perspective(1200px) translate3d(0, 342px, 0) scale(0.7) rotateY(0deg)',
                     transformStyle: 'preserve-3d',
                   }}
                   className="w-full max-w-[340px] aspect-[4/5] relative origin-center"
@@ -291,12 +398,13 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                       <span className="text-neo-green text-xs font-bold">AI/ML Engineer</span>
                     </div>
                   </div>
-                </motion.div>
+                </div>
               </div>
 
               {/* ── Right Column: Narrative Bio, Origin Story & CTA ── */}
-              <motion.div
-                style={{ x: aboutRightX, opacity: aboutRightOpacity, pointerEvents: aboutPointerEvents }}
+              <div
+                ref={aboutRightRef}
+                style={{ opacity: 0, transform: 'translate3d(70px, 0, 0)', pointerEvents: 'none' }}
                 className="col-span-4 flex flex-col justify-between space-y-5"
               >
                 <div className="space-y-3 font-mono text-xs xl:text-sm leading-relaxed text-ink">
@@ -333,7 +441,7 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                   <button
                     type="button"
                     onClick={() => scrollToSection(NavSection.PROJECTS)}
-                    className="inline-flex items-center gap-2 font-mono font-bold text-xs px-5 py-2.5 bg-white text-black border-2 border-black shadow-neo-sm hover:bg-neo-yellow hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-neo transition-all group cursor-pointer"
+                    className="inline-flex items-center gap-2 font-mono font-bold text-xs px-5 py-2.5 bg-white text-black border-2 border-black shadow-neo-sm hover:bg-neo-yellow hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-neo transition-[background-color,box-shadow,transform] duration-150 group cursor-pointer"
                   >
                     <span>Explore Projects</span>
                     <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
@@ -342,22 +450,22 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                   <button
                     type="button"
                     onClick={openResumeModal}
-                    className="inline-flex items-center gap-1.5 font-mono font-bold text-xs px-4 py-2.5 bg-neo-yellow text-black border-2 border-black shadow-neo-sm hover:bg-white hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-neo transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 font-mono font-bold text-xs px-4 py-2.5 bg-neo-yellow text-black border-2 border-black shadow-neo-sm hover:bg-white hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-neo transition-[background-color,box-shadow,transform] duration-150 cursor-pointer"
                   >
                     <FileText size={13} />
                     <span>RESUME ↗</span>
                   </button>
                 </div>
-              </motion.div>
+              </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
-
-      {/* ══════════════════════════════════════════════════════════════════════
+      ) : (
+      /* ══════════════════════════════════════════════════════════════════════
           MOBILE / TABLET VIEWPORT: Responsive Natural Flow (< 1024px)
-          ══════════════════════════════════════════════════════════════════════ */}
-      <div className="block lg:hidden w-full">
+          ══════════════════════════════════════════════════════════════════════ */
+      <div className="w-full">
         {/* Mobile Hero */}
         <section className="pt-28 pb-16 px-5 max-w-xl mx-auto flex flex-col items-start">
           <div
@@ -528,6 +636,7 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
           </div>
         </section>
       </div>
+      )}
     </div>
   );
 };

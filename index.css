@@ -21,12 +21,23 @@ body {
 html {
   position: relative;
   scroll-behavior: auto !important;
+  scrollbar-gutter: stable;
+}
+
+/* Match reserved scrollbar gutter to the #050505 preloader curtain (zero white strip, zero CLS) */
+html[data-preloading="true"] {
+  background-color: #050505;
+}
+
+html[data-preloading="true"]::-webkit-scrollbar-track,
+html[data-preloading="true"]::-webkit-scrollbar-thumb {
+  background: #050505;
+  border-color: #050505;
 }
 
 /* Base Styles */
 body {
   @apply bg-neo-white dark:bg-neo-dark-bg text-neo-black dark:text-neo-dark-text transition-colors duration-150;
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -82,18 +93,6 @@ html.dark .bg-grid-pattern {
 }
 
 /* Animation Classes */
-.reveal-on-scroll {
-  opacity: 0;
-  transform: translateY(50px);
-  transition: all 1s cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: opacity, transform;
-}
-
-.reveal-on-scroll.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 .delay-100 {
   transition-delay: 100ms;
 }
@@ -152,17 +151,6 @@ html.dark .bg-grid-pattern {
   }
 }
 
-/* Wavy underline animation for About section */
-@keyframes waveMove {
-  0% {
-    background-position: 0 0;
-  }
-
-  100% {
-    background-position: 20px 0;
-  }
-}
-
 /* Slide in from bottom */
 @keyframes slideIn {
   0% {
@@ -174,26 +162,6 @@ html.dark .bg-grid-pattern {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-/* Wavy underline utility class */
-.wavy-underline {
-  position: relative;
-  display: inline-block;
-  z-index: 10;
-}
-
-.wavy-underline::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -9px;
-  width: 100%;
-  height: 12px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 4'%3E%3Cpath d='M0 3c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3' fill='none' stroke='%23FF66C4' stroke-width='1.5'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-  background-size: 20px 12px;
-  animation: waveMove 0.5s linear infinite;
 }
 
 /* CUSTOM CURSOR LOGIC */
@@ -241,90 +209,4 @@ html.dark .bg-grid-pattern {
     page-break-inside: avoid;
     min-height: auto !important;
   }
-}
-
-/* ==========================================================================
-   Click Ripple Animations
-   ========================================================================== */
-@keyframes neoRingOuter {
-  0% {
-    width: 0px;
-    height: 0px;
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(0.2);
-  }
-  60% {
-    opacity: 0.85;
-  }
-  100% {
-    width: 130px;
-    height: 130px;
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-@keyframes neoRingInner {
-  0% {
-    width: 0px;
-    height: 0px;
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(0.2);
-  }
-  50% {
-    opacity: 0.9;
-  }
-  100% {
-    width: 85px;
-    height: 85px;
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-@keyframes asciiParticle {
-  0% {
-    opacity: 1;
-    transform: translate(0, 0) scale(0.6) rotate(0deg);
-  }
-  70% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--target-x), var(--target-y)) scale(1.15) rotate(45deg);
-  }
-}
-
-@keyframes minimalGlow {
-  0% {
-    transform: translate(-50%, -50%) scale(0.3);
-    opacity: 0.9;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1.3);
-    opacity: 0;
-  }
-}
-
-.animate-neo-ring-outer {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  animation: neoRingOuter 0.6s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
-}
-
-.animate-neo-ring-inner {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  animation: neoRingInner 0.45s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
-}
-
-.animate-ascii-particle {
-  animation: asciiParticle 0.65s cubic-bezier(0.12, 0.8, 0.32, 1) forwards;
-}
-
-.animate-minimal-glow {
-  animation: minimalGlow 0.45s ease-out forwards;
 }

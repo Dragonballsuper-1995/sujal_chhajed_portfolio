@@ -16,22 +16,26 @@ const ScrollToTopButton: React.FC = () => {
 
   useEffect(() => {
     let ticking = false;
+    let totalScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    let lastVisible = false;
+
+    const measure = () => {
+      totalScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
 
     const updateUI = () => {
       const scrollTop = window.scrollY;
-      const winHeight = window.innerHeight;
-      const docHeight = document.documentElement.scrollHeight;
-      
-      // Show button after scrolling down 100px
-      setIsVisible(scrollTop > 100);
-      
-      // Reset isScrolling when we reach the top
+      const nextVisible = scrollTop > 100;
+
+      if (nextVisible !== lastVisible) {
+        lastVisible = nextVisible;
+        setIsVisible(nextVisible);
+      }
+
       if (scrollTop <= 10) {
         setIsScrolling(false);
       }
 
-      // Calculate progress and update DOM directly
-      const totalScroll = docHeight - winHeight;
       if (totalScroll > 0 && progressRectRef.current) {
         const currentProgress = Math.min(1, Math.max(0, scrollTop / totalScroll));
         const strokeDashoffset = perimeter - (currentProgress * perimeter);
@@ -47,11 +51,24 @@ const ScrollToTopButton: React.FC = () => {
       }
     };
 
+    const handleResize = () => {
+      measure();
+      handleScroll();
+    };
+
+    const ro = new ResizeObserver(handleResize);
+    ro.observe(document.documentElement);
+
     window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
     // Initial check
-    handleScroll();
-    
-    return () => window.removeEventListener('scroll', handleScroll);
+    updateUI();
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+    };
   }, [perimeter]);
 
   const scrollToTop = () => {
@@ -62,7 +79,7 @@ const ScrollToTopButton: React.FC = () => {
   return (
     <div 
       className={`
-        fixed right-6 bottom-[164px] md:right-8 md:bottom-32 z-40 transition-all duration-500 ease-out will-change-[transform,opacity] no-print
+        fixed right-6 bottom-[164px] md:right-8 md:bottom-32 z-40 transition-[transform,opacity] duration-500 ease-out no-print
         ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0 pointer-events-none'}
       `}
     >
@@ -76,7 +93,7 @@ const ScrollToTopButton: React.FC = () => {
             bg-neo-yellow dark:bg-neo-purple 
             shadow-neo-lg dark:shadow-neo-lg-dark 
             hover:shadow-neo-xl dark:hover:shadow-neo-xl 
-            transition-all duration-300
+            transition-shadow duration-300
           "
           aria-label="Scroll to top"
         >

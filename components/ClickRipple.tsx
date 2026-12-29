@@ -27,6 +27,7 @@ export const ClickRipple: React.FC = () => {
   const [pings, setPings] = useState<PingInstance[]>([]);
   const nextIdRef = useRef(0);
   const colorIndexRef = useRef(0);
+  const timersRef = useRef<Set<number>>(new Set());
 
   const isDeadSpace = (target: HTMLElement | null): boolean => {
     if (!target) return true;
@@ -53,9 +54,11 @@ export const ClickRipple: React.FC = () => {
       { id, x: clientX, y: clientY, color },
     ]);
 
-    setTimeout(() => {
+    const timerId = window.setTimeout(() => {
+      timersRef.current.delete(timerId);
       setPings((prev) => prev.filter((p) => p.id !== id));
     }, 600);
+    timersRef.current.add(timerId);
   }, []);
 
   useEffect(() => {
@@ -64,9 +67,12 @@ export const ClickRipple: React.FC = () => {
       spawnPing(e.clientX, e.clientY);
     };
 
+    const timers = timersRef.current;
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     return () => {
       window.removeEventListener('pointerdown', handlePointerDown);
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      timers.clear();
     };
   }, [spawnPing]);
 

@@ -45,7 +45,7 @@ const SkillPill: React.FC<SkillPillProps> = ({ name, svgSlug, category }) => {
         border-2 border-black shadow-[2px_2px_0px_0px_#000]
         hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-neo-sm
         active:translate-x-0.5 active:translate-y-0.5 active:shadow-none
-        transition-all duration-150 select-none group cursor-default`}
+        transition-[transform,box-shadow] duration-150 select-none group cursor-default`}
       title={`${name} • ${SKILL_CATEGORY_META[category].label}`}
     >
       <span className="flex-shrink-0 w-3.5 h-3.5 flex items-center justify-center" aria-hidden="true">
@@ -58,6 +58,7 @@ const SkillPill: React.FC<SkillPillProps> = ({ name, svgSlug, category }) => {
             className="w-3.5 h-3.5 object-contain group-hover:scale-110 transition-transform"
             onError={() => setIconError(true)}
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <span className="text-[9px] font-mono font-bold leading-none uppercase">

@@ -8,6 +8,9 @@ interface AsciiSectionDividerProps {
   className?: string;
 }
 
+const PRELOADER_COMPLETE_EVENT = 'sujal:preloader-complete';
+const SEAM_HEIGHT = 16; // 16px slim seam line
+
 // ── Website Brand Colors Palette ─────────────────────────────────────────────
 const BRAND_COLORS = [
   '#FFDE59', // Neo-Yellow
@@ -26,8 +29,6 @@ const INTERACTIVE_CHARS = ['┼', '═', '─', '░', '▒', '▓', 'λ', '0', 
  * Edge-to-edge 16px interactive ASCII canvas seam that scrambles in brand colors on cursor proximity,
  * with speed-synchronized outward wave on chip click (matching the background matrix wave speed)
  * and adjacent seam scramble on chip hover.
- * The centered chip is locked to the iconic Cyber Yellow & Jet Black Punchy Sticker, and clicking
- * it navigates directly to that section.
  */
 export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
   sectionNumber = '01',
@@ -41,6 +42,7 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
   const mouseXRef = useRef<number>(-999);
   const isHoveredRef = useRef(false);
   const isChipHoveredRef = useRef(false);
+  const isInViewRef = useRef(false);
   const clickWaveRef = useRef<{ active: boolean; startTime: number }>({
     active: false,
     startTime: 0,
@@ -55,25 +57,44 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
     if (!ctx) return;
 
     let rafId: number | null = null;
-    const seamHeight = 16; // 16px slim seam line
+    let cssWidth = 0;
+    let cachedRect: DOMRect | null = null;
 
-    const resize = () => {
-      if (canvas) {
-        const rect = canvas.getBoundingClientRect();
-        canvas.width = rect.width;
-        canvas.height = seamHeight;
+    const isPaused = () =>
+      document.hidden ||
+      !isInViewRef.current ||
+      document.documentElement.dataset.preloading === 'true';
+
+    const cancelFrame = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
       }
     };
 
-    resize();
-    window.addEventListener('resize', resize);
+    const updateRectAndSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      cachedRect = rect;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cssWidth = rect.width;
+
+      const targetW = Math.max(1, Math.floor(cssWidth * dpr));
+      const targetH = Math.max(1, Math.floor(SEAM_HEIGHT * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
 
     const render = () => {
-      const width = canvas.width;
-      const height = canvas.height;
-      if (width === 0 || height === 0) return;
+      rafId = null;
 
-      // Dark background matching site aesthetic
+      if (cssWidth === 0 || isPaused()) return;
+
+      const width = cssWidth;
+      const height = SEAM_HEIGHT;
+
       ctx.fillStyle = '#08080C';
       ctx.fillRect(0, 0, width, height);
 
@@ -85,12 +106,11 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
 
       const now = performance.now();
       const mouseX = mouseXRef.current;
-      const interactionRadius = 75; // Focused scramble radius around cursor
+      const interactionRadius = 75;
       const centerX = width / 2;
 
-      // Match speed exactly with BackgroundGrid matrix wave:
       const viewportH = window.innerHeight || 900;
-      const matrixSpeed = (Math.max(width, viewportH) * 0.95) / 900; // px per ms
+      const matrixSpeed = (Math.max(width, viewportH) * 0.95) / 900;
 
       let waveRadius = 0;
       let waveProgress = 0;
@@ -113,13 +133,11 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
         const distToMouse = Math.abs(x - mouseX);
         const distFromCenter = Math.abs(x - centerX);
 
-        // 1. Cursor hover directly on seam line
         let isExcited = isHoveredRef.current && distToMouse < interactionRadius;
         let excitationFactor = isExcited ? 1 - distToMouse / interactionRadius : 0;
 
-        // 2. Chip hover proximity activation (seam close to chip scrambles)
         if (isChipHoverActive) {
-          const chipActivationRadius = 150; // Adjacent seam zone on both sides of chip
+          const chipActivationRadius = 150;
           if (distFromCenter < chipActivationRadius) {
             const factor = 1 - distFromCenter / chipActivationRadius;
             if (factor > excitationFactor) {
@@ -129,10 +147,9 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
           }
         }
 
-        // 3. Chip click outward wave propagation (matched to matrix wave speed!)
         if (isClickWaveActive) {
           const distFromWaveFront = Math.abs(distFromCenter - waveRadius);
-          const waveBand = 65; // Width of propagating wave crest
+          const waveBand = 65;
           if (distFromWaveFront < waveBand) {
             const factor = (1 - distFromWaveFront / waveBand) * (1 - waveProgress * 0.35);
             if (factor > excitationFactor) {
@@ -144,93 +161,135 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
 
         if (isExcited) {
           const charIdx = (c + Math.floor(now * 0.045)) % INTERACTIVE_CHARS.length;
-          const char = INTERACTIVE_CHARS[charIdx];
-
           const colorIdx =
             (c * 2 + Math.floor(now * 0.007) + Math.floor(excitationFactor * 4)) % BRAND_COLORS.length;
           ctx.fillStyle = BRAND_COLORS[colorIdx];
-          ctx.fillText(char, x, height / 2);
+          ctx.fillText(INTERACTIVE_CHARS[charIdx], x, height / 2);
         } else {
-          // Ambient circuit pattern behind the chip
           const sym = c % 4 === 0 ? '┼' : '─';
           ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
           ctx.fillText(sym, x, height / 2);
         }
       }
 
-      if (isHoveredRef.current || isChipHoveredRef.current || clickWaveRef.current.active) {
-        rafId = requestAnimationFrame(render);
-      } else {
-        rafId = null;
-      }
-    };
-
-    requestRenderRef.current = () => {
-      if (!rafId) {
+      if (
+        (isHoveredRef.current || isChipHoveredRef.current || clickWaveRef.current.active) &&
+        !isPaused()
+      ) {
         rafId = requestAnimationFrame(render);
       }
     };
 
-    render();
+    const scheduleRender = () => {
+      if (rafId !== null || isPaused()) return;
+      rafId = requestAnimationFrame(render);
+    };
+
+    requestRenderRef.current = scheduleRender;
+
+    updateRectAndSize();
+
+    const handleResize = () => {
+      updateRectAndSize();
+      if (!isPaused()) scheduleRender();
+    };
 
     const handleMouseEnter = () => {
       isHoveredRef.current = true;
-      if (!rafId) rafId = requestAnimationFrame(render);
+      cachedRect = canvas.getBoundingClientRect();
+      scheduleRender();
     };
 
     const handleMouseLeave = () => {
       isHoveredRef.current = false;
       mouseXRef.current = -999;
-      render();
+      scheduleRender();
     };
 
     const handleMouseMove = (e: MouseEvent) => {
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      mouseXRef.current = e.clientX - rect.left;
+      if (!cachedRect) return;
+      mouseXRef.current = e.clientX - cachedRect.left;
+      scheduleRender();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        cancelFrame();
+      } else if (isInViewRef.current) {
+        scheduleRender();
+      }
+    };
+
+    const handlePreloaderComplete = () => {
+      if (isInViewRef.current && !document.hidden) {
+        updateRectAndSize();
+        scheduleRender();
+      }
     };
 
     const el = containerRef.current;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        const visibleNow = !!entry?.isIntersecting;
+        isInViewRef.current = visibleNow;
+
+        if (!visibleNow) {
+          cancelFrame();
+          return;
+        }
+
+        updateRectAndSize();
+        scheduleRender();
+      },
+      { threshold: 0 }
+    );
+
     if (el) {
+      observer.observe(el);
       el.addEventListener('mouseenter', handleMouseEnter);
       el.addEventListener('mouseleave', handleMouseLeave);
-      el.addEventListener('mousemove', handleMouseMove);
+      el.addEventListener('mousemove', handleMouseMove, { passive: true });
     }
 
+    window.addEventListener('resize', handleResize, { passive: true });
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener(PRELOADER_COMPLETE_EVENT, handlePreloaderComplete);
+
     return () => {
-      window.removeEventListener('resize', resize);
+      observer.disconnect();
+      window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener(PRELOADER_COMPLETE_EVENT, handlePreloaderComplete);
       if (el) {
         el.removeEventListener('mouseenter', handleMouseEnter);
         el.removeEventListener('mouseleave', handleMouseLeave);
         el.removeEventListener('mousemove', handleMouseMove);
       }
-      if (rafId) cancelAnimationFrame(rafId);
+      requestRenderRef.current = null;
+      cancelFrame();
     };
   }, []);
 
-  // Chip hover handlers (triggers adjacent seam activation)
   const handleChipMouseEnter = () => {
     isChipHoveredRef.current = true;
-    if (requestRenderRef.current) requestRenderRef.current();
+    requestRenderRef.current?.();
   };
 
   const handleChipMouseLeave = () => {
     isChipHoveredRef.current = false;
-    if (requestRenderRef.current) requestRenderRef.current();
+    requestRenderRef.current?.();
   };
 
-  // Chip click handler: triggers synchronized seam wave AND navigates to that section
   const handleChipClick = (e: React.MouseEvent) => {
     e.stopPropagation();
 
-    // Trigger synchronized outward wave
     clickWaveRef.current = {
       active: true,
       startTime: performance.now(),
     };
-    if (requestRenderRef.current) requestRenderRef.current();
+    requestRenderRef.current?.();
 
-    // Scroll directly to target section
     if (onChipClick) {
       onChipClick();
     } else if (targetSectionId) {
@@ -257,7 +316,7 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
         onClick={handleChipClick}
         onMouseEnter={handleChipMouseEnter}
         onMouseLeave={handleChipMouseLeave}
-        className="absolute z-10 flex items-stretch border-2 border-black shadow-[4px_4px_0px_0px_#000000] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000000] cursor-pointer"
+        className="absolute z-10 flex items-stretch border-2 border-black shadow-[4px_4px_0px_0px_#000000] overflow-hidden transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000000] cursor-pointer"
         title={`Navigate to ${sectionTitle}`}
       >
         <div className="bg-black text-[#FFDE59] px-2.5 py-1 font-mono text-xs font-black flex items-center border-r-2 border-black">

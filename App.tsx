@@ -11,41 +11,17 @@ import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 import ResumeModal from './components/ResumeModal';
 import CustomCursor from './components/CustomCursor';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from './components/ui/Sheet';
+import Preloader from './components/Preloader';
+import { Sheet, SheetContent } from './components/ui/Sheet';
 import BackgroundGrid from './components/BackgroundGrid';
 import DevToolsGreeting from './components/DevToolsGreeting';
 import ClickRipple from './components/ClickRipple';
 // Lazy loaded components (not needed for initial visual render)
-const ContactForm = lazy(() => import('./components/ContactForm'));
 const ProjectCaseStudy = lazy(() => import('./components/ProjectCaseStudy'));
 
 import { useScrollSpy } from './hooks';
 import { NavSection, Project } from './types';
 import { RecruiterProvider } from './context/RecruiterContext';
-
-// Global scroll reveal hook
-const useGlobalScrollReveal = () => {
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1 });
-
-    const timeoutId = setTimeout(() => {
-      // Exclude project cards, as they have their own observer
-      document.querySelectorAll('.reveal-on-scroll:not(section#projects .reveal-on-scroll)').forEach((el) => observer.observe(el));
-    }, 100);
-
-    return () => {
-      observer.disconnect();
-      clearTimeout(timeoutId);
-    };
-  }, []);
-};
 
 
 const pathToSection = (path: string): NavSection | null => {
@@ -64,7 +40,6 @@ const sectionToPath = (section: NavSection): string => {
 };
 
 const AppContent: React.FC = () => {
-  const [isContactOpen, setIsContactOpen] = useState(false);
   const [isResumeOpen, setIsResumeOpen] = useState(false);
 
   // Sheet state for Project Case Study
@@ -117,8 +92,6 @@ const AppContent: React.FC = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [scrollToSection]);
 
-  useGlobalScrollReveal();
-
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, visible: true, type });
   }, []);
@@ -137,40 +110,42 @@ const AppContent: React.FC = () => {
     );
   }, [showToast]);
 
-  const handleFormSuccess = useCallback(() => {
-    setIsContactOpen(false);
+  const openResumeModal = useCallback(() => {
+    setIsResumeOpen(true);
   }, []);
 
-  const handleFormError = useCallback((errorMessage: string) => {
-    showToast(errorMessage, 'error');
-  }, [showToast]);
+  const closeResumeModal = useCallback(() => {
+    setIsResumeOpen(false);
+  }, []);
 
   // Handle opening project details
   const handleProjectClick = useCallback((project: Project) => {
     setSelectedProject(project);
   }, []);
 
-  // Body scroll lock for modals
+  // Body scroll lock for modals (never clear scroll lock while Preloader is active)
   useEffect(() => {
-    if (isContactOpen || selectedProject || isResumeOpen) {
+    if (selectedProject || isResumeOpen) {
       document.body.style.overflow = 'hidden';
       document.documentElement.style.overflow = 'hidden';
-    } else {
+    } else if (document.documentElement.dataset.preloading !== 'true') {
       document.body.style.overflow = '';
       document.documentElement.style.overflow = '';
     }
-  }, [isContactOpen, selectedProject, isResumeOpen]);
+  }, [selectedProject, isResumeOpen]);
 
   return (
     <>
+      <Preloader targetLogoId="nav-sujal-wordmark" />
+
       {/* Desktop Custom Crosshair & Ring Follower Cursor */}
       <CustomCursor />
 
       {/* Mouse Click Ripple Shockwave Effect (Finalized: Dead Space + Matrix Wave) */}
       <ClickRipple />
 
-      {/* Main content with smooth entrance animation */}
-      <main className="min-h-svh flex flex-col font-sans bg-transparent text-ink relative animate-[fadeIn_0.5s_cubic-bezier(0.16,1,0.3,1)]">
+      {/* Main content */}
+      <main className="min-h-svh flex flex-col font-sans bg-transparent text-ink relative">
         {/* DevTools Console Greeting (invisible, fires once on mount) */}
         <DevToolsGreeting />
 
@@ -180,13 +155,13 @@ const AppContent: React.FC = () => {
         <Header
           activeSection={activeSection}
           scrollToSection={scrollToSection}
-          openResumeModal={() => setIsResumeOpen(true)}
+          openResumeModal={openResumeModal}
         />
 
         <HeroAboutStage
           photoColorMode="photo-rgb"
           scrollToSection={scrollToSection}
-          openResumeModal={() => setIsResumeOpen(true)}
+          openResumeModal={openResumeModal}
         />
         <Skills />
         <ProjectsSection
@@ -199,33 +174,14 @@ const AppContent: React.FC = () => {
 
         <Footer
           scrollToSection={scrollToSection}
-          openResumeModal={() => setIsResumeOpen(true)}
+          openResumeModal={openResumeModal}
         />
 
         {/* In-Portfolio Resume Modal/Sheet */}
         <ResumeModal
           isOpen={isResumeOpen}
-          onClose={() => setIsResumeOpen(false)}
+          onClose={closeResumeModal}
         />
-
-        {/* Contact Sheet */}
-        <Sheet open={isContactOpen} onOpenChange={setIsContactOpen}>
-          <SheetContent className="w-full sm:max-w-xl p-0 border-l border-ink">
-            <SheetHeader className="p-4 border-b border-ink bg-neo-yellow text-ink">
-              <SheetTitle>New Message</SheetTitle>
-            </SheetHeader>
-            <div className="p-6 md:p-8 h-full overflow-y-auto pb-20">
-              {isContactOpen && (
-                <Suspense fallback={<div className="flex items-center justify-center h-full"><span className="animate-pulse">Loading form...</span></div>}>
-                  <ContactForm
-                    onSuccess={handleFormSuccess}
-                    onError={handleFormError}
-                  />
-                </Suspense>
-              )}
-            </div>
-          </SheetContent>
-        </Sheet>
 
         {/* Project Case Study Sheet */}
         <Sheet open={!!selectedProject} onOpenChange={(open) => !open && setSelectedProject(null)}>

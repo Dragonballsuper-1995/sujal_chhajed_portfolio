@@ -28,16 +28,18 @@ const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Lock body scroll when open
+  // Lock body scroll when open (never clear scroll lock while Preloader is active)
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-    } else {
+    } else if (document.documentElement.dataset.preloading !== 'true') {
       document.body.style.overflow = '';
     }
 
     return () => {
-      document.body.style.overflow = '';
+      if (document.documentElement.dataset.preloading !== 'true') {
+        document.body.style.overflow = '';
+      }
     };
   }, [isOpen]);
 
@@ -53,7 +55,7 @@ const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => {
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/80 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/80 transition-opacity"
         aria-hidden="true"
       />
 
@@ -86,7 +88,7 @@ const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => {
               download="Sujal_Chhajed_Resume.pdf"
               className="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-3 py-1.5
                 bg-neo-green text-black border-2 border-black shadow-neo-sm
-                hover:bg-white hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all"
+                hover:bg-white hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-[background-color,box-shadow,transform] duration-150"
               title="Download PDF directly to your device"
             >
               <Download size={13} />
@@ -101,7 +103,7 @@ const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-3 py-1.5
                 bg-white text-black border-2 border-black shadow-neo-sm
-                hover:bg-neo-yellow hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all"
+                hover:bg-neo-yellow hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-[background-color,box-shadow,transform] duration-150"
               title="Open in Google Drive"
             >
               <ExternalLink size={13} />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink, Github, Linkedin, Instagram } from 'lucide-react';
 import { XIcon } from './XIcon';
+import { SujalWordmark } from './SujalWordmark';
 import { NavSection } from '../types';
 import { PERSONAL_INFO, SOCIALS } from '../constants';
 
@@ -147,7 +148,7 @@ const Footer: React.FC<FooterProps> = ({
                 href={social.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`p-2 rounded-lg border transition-all duration-150 flex items-center justify-center ${getSocialColorClass(social.platform)}`}
+                className={`p-2 rounded-lg border transition-[color,background-color,border-color] duration-150 flex items-center justify-center ${getSocialColorClass(social.platform)}`}
                 title={social.platform}
               >
                 {getSocialIcon(social.platform)}
@@ -160,12 +161,15 @@ const Footer: React.FC<FooterProps> = ({
 
       {/* ── Architectural Name Watermark (Subtly Cropped at Base) ── */}
       <div
-        className="w-full overflow-hidden pointer-events-none select-none z-0 flex justify-center items-end relative -mb-4 sm:-mb-6 md:-mb-8"
+        className="w-full max-w-6xl mx-auto px-5 md:px-8 overflow-hidden pointer-events-none select-none pt-4"
         aria-hidden="true"
       >
-        <span className="font-sans font-black text-[22vw] leading-[0.72] tracking-tighter uppercase text-white/[0.08] whitespace-nowrap block select-none translate-y-[6%]">
-          SUJAL
-        </span>
+        <SujalWordmark
+          className="block w-full h-auto aspect-[1030/170] translate-y-[10%]"
+          letterFill="rgba(255, 255, 255, 0.08)"
+          accentFill="rgba(255, 102, 196, 0.22)"
+          ariaHidden
+        />
       </div>
 
       {/* ── Bottom Copyright Strip ───────────────────────────────────────── */}

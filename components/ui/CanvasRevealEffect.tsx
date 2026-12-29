@@ -1,4 +1,3 @@
-
 import React, { useRef, useEffect } from 'react';
 
 interface CanvasRevealEffectProps {
@@ -22,6 +21,12 @@ const CanvasRevealEffect: React.FC<CanvasRevealEffectProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const randomsRef = useRef<Float32Array | null>(null);
+  const sizeRef = useRef<{ width: number; height: number; cols: number; rows: number }>({
+    width: 0,
+    height: 0,
+    cols: 0,
+    rows: 0,
+  });
 
   // Effect 1: Initialization and Resize Listener
   useEffect(() => {
@@ -30,81 +35,67 @@ const CanvasRevealEffect: React.FC<CanvasRevealEffectProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let width = canvas.width;
-    let height = canvas.height;
-    
-    // Grid configuration
-    const gap = dotSize * 4; // Spacing between dots
-    let cols = 0;
-    let rows = 0;
+    const gap = dotSize * 4;
 
-    // Pre-calculate phases with radial distance baked in
     const initDots = (c: number, r: number, w: number, h: number) => {
-       const total = c * r;
-       const cx = w / 2;
-       const cy = h / 2;
-       
-       const newPhases = new Float32Array(total);
-       
-       for (let j = 0; j < r; j++) {
-         for (let i = 0; i < c; i++) {
-             const index = j * c + i;
-             if (index >= total) break;
-             
-             const x = i * gap;
-             const y = j * gap;
-             
-             // Calculate distance from center
-             const dx = x - cx;
-             const dy = y - cy;
-             const dist = Math.sqrt(dx * dx + dy * dy);
-             
-             // 1. Random noise (0 to 2PI) for the "twinkle"
-             const randomShift = Math.random() * Math.PI * 2;
-             
-             // 2. Radial offset (-dist / freq) to create outward motion
-             // The 35 divisor controls the wavelength of the ripple
-             const radialOffset = -dist / 35; 
-             
-             // Combine them: The dot will oscillate based on time + this value
-             newPhases[index] = randomShift + radialOffset;
-         }
-       }
-       randomsRef.current = newPhases;
+      const total = c * r;
+      const cx = w / 2;
+      const cy = h / 2;
+      const newPhases = new Float32Array(total);
+
+      for (let j = 0; j < r; j++) {
+        const y = j * gap;
+        const dy = y - cy;
+        const dySq = dy * dy;
+        const rowOffset = j * c;
+        for (let i = 0; i < c; i++) {
+          const index = rowOffset + i;
+          if (index >= total) break;
+
+          const x = i * gap;
+          const dx = x - cx;
+          const dist = Math.sqrt(dx * dx + dySq);
+
+          const randomShift = Math.random() * Math.PI * 2;
+          const radialOffset = -dist / 35;
+          newPhases[index] = randomShift + radialOffset;
+        }
+      }
+      randomsRef.current = newPhases;
     };
 
     const resize = () => {
-       const parent = canvas.parentElement;
-       if(parent) {
-           const rect = parent.getBoundingClientRect();
-           width = rect.width;
-           height = rect.height;
-           
-           // Handle High DPI displays
-           const dpr = window.devicePixelRatio || 1;
-           canvas.width = width * dpr;
-           canvas.height = height * dpr;
-           canvas.style.width = `${width}px`;
-           canvas.style.height = `${height}px`;
-           ctx.scale(dpr, dpr);
+      const parent = canvas.parentElement;
+      if (!parent) return;
 
-           cols = Math.ceil(width / gap);
-           rows = Math.ceil(height / gap);
-           
-           initDots(cols, rows, width, height);
-       }
+      const rect = parent.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      // Use setTransform so repeated resizes never compound ctx.scale
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cols = Math.ceil(width / gap);
+      const rows = Math.ceil(height / gap);
+      sizeRef.current = { width, height, cols, rows };
+
+      initDots(cols, rows, width, height);
     };
-    
-    // Initial resize and listener
+
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { passive: true });
 
     return () => {
       window.removeEventListener('resize', resize);
     };
-  }, [dotSize]); // Only re-init if dotSize changes (or geometry related props)
+  }, [dotSize]);
 
-  // Effect 2: Animation Loop
+  // Effect 2: Animation Loop with reused typed-array opacity buckets (zero per-frame allocations)
   useEffect(() => {
     if (!enabled) return;
 
@@ -113,98 +104,134 @@ const CanvasRevealEffect: React.FC<CanvasRevealEffectProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
-    let time = 0;
+    const baseColor = colors[0] || [0, 255, 255];
+    const [r, g, b] = baseColor;
+
+    // Precompute unique positive opacity buckets and index lookup table
+    const uniqueOpacityValues: number[] = [];
+    const fillStyles: string[] = [];
+    const opacityToBucket = new Int32Array(opacities.length);
+    for (let i = 0; i < opacities.length; i++) {
+      const op = opacities[i];
+      if (op <= 0) {
+        opacityToBucket[i] = -1;
+        continue;
+      }
+      let bIdx = uniqueOpacityValues.indexOf(op);
+      if (bIdx === -1) {
+        bIdx = uniqueOpacityValues.length;
+        uniqueOpacityValues.push(op);
+        fillStyles.push(`rgba(${r}, ${g}, ${b}, ${op})`);
+      }
+      opacityToBucket[i] = bIdx;
+    }
+
+    const bucketCount = uniqueOpacityValues.length;
+    const bucketCounts = new Int32Array(bucketCount);
+    let bucketCapacity = 0;
+    let bucketX: Float32Array[] = [];
+    let bucketY: Float32Array[] = [];
+
+    const ensureBucketCapacity = (needed: number) => {
+      if (needed <= bucketCapacity) return;
+      bucketCapacity = needed;
+      bucketX = new Array(bucketCount);
+      bucketY = new Array(bucketCount);
+      for (let k = 0; k < bucketCount; k++) {
+        bucketX[k] = new Float32Array(needed);
+        bucketY[k] = new Float32Array(needed);
+      }
+    };
+
     const gap = dotSize * 4;
+    const halfGapMinusHalfDot = gap / 2 - dotSize / 2;
+    const maxOpacityIdx = opacities.length - 1;
+    let animationFrameId: number | null = null;
+    let time = 0;
 
     const draw = () => {
-      const width = canvas.width / (window.devicePixelRatio || 1);
-      const height = canvas.height / (window.devicePixelRatio || 1);
-      
-      const cols = Math.ceil(width / gap);
-      const rows = Math.ceil(height / gap);
+      animationFrameId = null;
+      if (document.hidden) return;
 
-      // Increment time for animation
-      time += animationSpeed * 0.01; 
-      
+      const { width, height, cols, rows } = sizeRef.current;
+      const phases = randomsRef.current;
+
+      if (!phases || width === 0 || height === 0 || bucketCount === 0) {
+        animationFrameId = requestAnimationFrame(draw);
+        return;
+      }
+
+      const total = cols * rows;
+      ensureBucketCapacity(total);
+      bucketCounts.fill(0);
+
+      time += animationSpeed * 0.01;
       ctx.clearRect(0, 0, width, height);
 
-      const baseColor = colors[0];
-      const [r, g, b] = baseColor;
-      const phases = randomsRef.current;
-      
-      if (!phases) {
-          animationFrameId = requestAnimationFrame(draw);
-          return;
-      }
-
-      // Group dots by opacity level for grouped drawing
-      const dotsByOpacity: Record<string, {x: number, y: number}[]> = {};
-      for (const opacity of opacities) {
-         if (opacity > 0) {
-             dotsByOpacity[opacity.toString()] = [];
-         }
-      }
-
-      // Draw Loop (Scanline order)
       for (let j = 0; j < rows; j++) {
+        const py = j * gap + halfGapMinusHalfDot;
+        const rowOffset = j * cols;
         for (let i = 0; i < cols; i++) {
-            const index = j * cols + i;
-            if (index >= phases.length) continue;
+          const index = rowOffset + i;
+          if (index >= phases.length) continue;
 
-            const phase = phases[index];
-            
-            // The sine wave now includes the baked-in radial offset
-            // resulting in a wave traveling outwards from the center
-            const val = Math.sin(time + phase);
-            
-            // Normalize -1..1 to 0..1
-            const normalized = (val + 1) / 2;
-            
-            // Map to opacity levels
-            const opacityIndex = Math.floor(normalized * (opacities.length - 1));
-            const opacity = opacities[opacityIndex];
-            
-            // Optimization: Skip fully transparent dots
-            if (opacity > 0) {
-                const x = i * gap;
-                const y = j * gap;
+          const normalized = (Math.sin(time + phases[index]) + 1) * 0.5;
+          const opacityIndex = Math.floor(normalized * maxOpacityIdx);
+          const bIdx = opacityToBucket[opacityIndex];
+          if (bIdx < 0) continue;
 
-                dotsByOpacity[opacity.toString()].push({ x: x + gap/2, y: y + gap/2 });
-            }
+          const count = bucketCounts[bIdx];
+          bucketX[bIdx][count] = i * gap + halfGapMinusHalfDot;
+          bucketY[bIdx][count] = py;
+          bucketCounts[bIdx] = count + 1;
         }
       }
 
-      // Draw each opacity level as a single path
-      for (const opacityStr in dotsByOpacity) {
-          const dots = dotsByOpacity[opacityStr];
-          if (dots.length > 0) {
-              ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${opacityStr})`;
-              ctx.beginPath();
-              for (const dot of dots) {
-                  // Draw rectangles instead of arcs for performance
-                  ctx.rect(dot.x - dotSize / 2, dot.y - dotSize / 2, dotSize, dotSize);
-              }
-              ctx.fill();
-          }
+      for (let k = 0; k < bucketCount; k++) {
+        const count = bucketCounts[k];
+        if (count === 0) continue;
+
+        const xs = bucketX[k];
+        const ys = bucketY[k];
+        ctx.fillStyle = fillStyles[k];
+        ctx.beginPath();
+        for (let m = 0; m < count; m++) {
+          ctx.rect(xs[m], ys[m], dotSize, dotSize);
+        }
+        ctx.fill();
       }
-      
+
       animationFrameId = requestAnimationFrame(draw);
     };
 
-    draw();
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+      } else if (animationFrameId === null) {
+        animationFrameId = requestAnimationFrame(draw);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    animationFrameId = requestAnimationFrame(draw);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+      }
     };
   }, [enabled, animationSpeed, colors, opacities, dotSize]);
 
   return (
     <div className={`h-full w-full relative bg-transparent ${containerClassName}`}>
-       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-       {showGradient && (
-         <div className="absolute inset-0 bg-gradient-to-t from-white/20 to-transparent dark:from-black/50 dark:to-transparent pointer-events-none" />
-       )}
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      {showGradient && (
+        <div className="absolute inset-0 bg-gradient-to-t from-white/20 to-transparent dark:from-black/50 dark:to-transparent pointer-events-none" />
+      )}
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Menu, X, FileText } from 'lucide-react';
 import { NavSection } from '../types';
+import { SujalWordmark } from './SujalWordmark';
 
 interface HeaderProps {
   activeSection: NavSection;
@@ -27,7 +28,7 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
 
   return (
     <>
-      <header className="fixed top-0 z-50 w-full bg-canvas/95 backdrop-blur-sm border-b-2 border-black h-16 transition-colors">
+      <header className="fixed top-0 z-50 w-full bg-canvas border-b-2 border-black h-16 transition-colors">
         <nav className="max-w-6xl mx-auto px-5 md:px-8 h-full flex items-center justify-between">
 
           {/* Logo with logo-light.svg */}
@@ -44,12 +45,17 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
               <img
                 src="/logo-light.svg"
                 alt="Sujal Chhajed Logo"
+                width={40}
+                height={40}
                 className="w-full h-full object-contain"
               />
             </div>
-            <span className="font-sans text-lg sm:text-xl font-black text-black uppercase tracking-tight group-hover:text-neo-pink transition-colors">
-              Sujal Chhajed<span className="text-neo-pink">.</span>
-            </span>
+            <SujalWordmark
+              id="nav-sujal-wordmark"
+              className="block h-[22px] w-auto aspect-[1030/170]"
+              letterClassName="fill-ink group-hover:fill-neo-pink transition-colors"
+              accentClassName="fill-neo-pink"
+            />
           </a>
 
           {/* Desktop Navigation */}
@@ -59,7 +65,7 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
                 key={section}
                 href={section === NavSection.HERO ? '/' : `/${section}`}
                 onClick={(e) => handleNav(e, section)}
-                className={`font-mono text-xs uppercase font-bold tracking-wider transition-all duration-100 py-1
+                className={`font-mono text-xs uppercase font-bold tracking-wider transition-[color,transform] duration-100 py-1
                   ${activeSection === section
                     ? 'text-black border-b-2 border-neo-pink -translate-y-0.5'
                     : 'text-muted hover:text-black'
@@ -76,7 +82,7 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
                 bg-neo-yellow text-black border-2 border-black
                 shadow-neo-sm hover:bg-neo-green hover:shadow-neo
                 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none
-                transition-all duration-150 cursor-pointer"
+                transition-[background-color,box-shadow,transform] duration-150 cursor-pointer"
             >
               <FileText size={13} />
               <span>Resume ↗</span>

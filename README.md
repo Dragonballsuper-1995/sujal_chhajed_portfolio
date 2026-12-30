@@ -22,6 +22,10 @@
     <img alt="Live Portfolio" src="https://img.shields.io/badge/▶_LIVE_PORTFOLIO-FFDE59?style=for-the-badge&logoColor=050505" />
   </a>
   &nbsp;
+  <a href="https://sujal-chhajed-portfolio.pages.dev/">
+    <img alt="Cloudflare Mirror" src="https://img.shields.io/badge/☁_CLOUDFLARE_MIRROR-5CE1E6?style=for-the-badge&logoColor=050505" />
+  </a>
+  &nbsp;
   <a href="LICENSE.txt">
     <img alt="MIT License" src="https://img.shields.io/badge/LICENSE_MIT-7ED957?style=for-the-badge&logoColor=050505" />
   </a>
@@ -30,7 +34,7 @@
 <br>
 
 > **BRUTALISM PHILOSOPHY:**  
-> ✓ Hard 2-4px black borders · ✓ Tactile neo-brutalist offset shadows (`4px 4px 0px #000`) · ✓ Vibrant high-contrast pastel accents · ✓ Instant 0ms CSS dot matrix · ✗ No gimmick loaders · ✗ No visual lag
+> ✓ Hard 2-4px black borders · ✓ Tactile neo-brutalist offset shadows (`4px 4px 0px #000`) · ✓ Vibrant high-contrast pastel accents · ✓ GPU-composited GSAP Preloader & `SUJAL.` SVG wordmark · ✓ Clean centered Hero & 2-col About · ✓ Simplified 2-tier Project Cards
 
 ---
 

@@ -38,7 +38,7 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         sectionNumber="03"
         sectionTitle="PROJECTS"
       />
-      <section id={NavSection.PROJECTS} className="scroll-mt-20 py-20 md:py-28 bg-transparent relative z-10">
+      <section id={NavSection.PROJECTS} className="scroll-mt-20 py-16 md:py-24 bg-transparent relative z-10">
       <div className="max-w-6xl mx-auto px-5 md:px-8 relative z-10">
 
         {/* Section Header (Unboxed, High Visibility) */}
@@ -111,8 +111,8 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
           </div>
         </div>
 
-        {/* ── Tier 1: 3 Flagship Systems (1 column on mobile/tablet, 3 columns on desktop) ──────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-16">
+        {/* ── Tier 1: 3 Flagship Systems (1/2/3 columns) ──────── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-14">
           {FEATURED_PROJECTS.map((project) => (
             <ProjectCard
               key={project.id}
@@ -124,7 +124,7 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         </div>
 
         {/* ── Tier 2 Header: 5 Additional Engineering Projects (Unboxed) ── */}
-        <div className="mb-8 pt-6 border-t-2 border-black/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
+        <div className="mb-6 pt-5 border-t-2 border-black/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
           <div>
             <h3 className="font-sans text-2xl sm:text-3xl text-ink font-black uppercase tracking-tight">
               Specialized Labs & Machine Learning Models
@@ -135,16 +135,15 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
           </div>
         </div>
 
-        {/* ── Tier 2: 5 Archive Cards (Responsive 2/3 column layout with directly visible details) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16 relative z-20">
+        {/* ── Tier 2: 5 Archive Cards (Ultra-compact 1/2/3 column layout) ── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-14 relative z-20">
           {ARCHIVE_PROJECTS.map((project) => (
-            <div key={project.id} className="relative">
-              <ProjectCard
-                project={project}
-                onCaseStudy={onProjectClick}
-                variant="archive"
-              />
-            </div>
+            <ProjectCard
+              key={project.id}
+              project={project}
+              onCaseStudy={onProjectClick}
+              variant="archive"
+            />
           ))}
         </div>
 

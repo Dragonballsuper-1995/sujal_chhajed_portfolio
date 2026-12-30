@@ -345,7 +345,7 @@ export const Preloader: React.FC<PreloaderProps> = ({
             <span className="inline-block w-2 h-2 bg-neo-green border border-black" />
             SUJAL.SYS // INITIALIZING
           </span>
-          <span>VIT CHENNAI &apos;26</span>
+          <span>VIT CHENNAI &apos;27</span>
         </div>
 
         <div

@@ -4,6 +4,7 @@ import { NavSection } from '../types';
 import { PERSONAL_INFO } from '../constants';
 import AsciiPhoto, { PhotoColorMode } from './AsciiPhoto';
 import AsciiGlitchText from './AsciiGlitchText';
+import AsciiSectionDivider from './AsciiSectionDivider';
 
 interface HeroAboutStageProps {
   scrollToSection: (id: NavSection) => void;
@@ -88,12 +89,18 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
         </div>
       </section>
 
+      <AsciiSectionDivider
+        targetSectionId={NavSection.ABOUT}
+        sectionNumber="01"
+        sectionTitle="ABOUT"
+      />
+
       {/* ══════════════════════════════════════════════════════════════════════
           ABOUT SECTION: Clean 2-Column Layout
           ══════════════════════════════════════════════════════════════════════ */}
       <section
         id={NavSection.ABOUT}
-        className="scroll-mt-20 py-20 md:py-28 px-5 md:px-8 max-w-6xl mx-auto border-t-2 border-black/10"
+        className="scroll-mt-20 py-20 md:py-28 px-5 md:px-8 max-w-6xl mx-auto"
       >
         {/* Section Header */}
         <div className="mb-10 sm:mb-12">

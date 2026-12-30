@@ -1,16 +1,21 @@
 <h1 align="center">
   <br>
-  ⚡ SUJAL CHHAJED
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/readme-lockup-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="public/readme-lockup-light.svg" />
+    <img src="public/readme-lockup-light.svg" alt="SUJAL CHHAJED." width="760" />
+  </picture>
   <br>
-  <sub>NEO-BRUTALIST AI/ML & FULL-STACK PORTFOLIO</sub>
+  <br>
+  <sub>AI/ML &amp; FULL-STACK PORTFOLIO</sub>
 </h1>
 
 <p align="center">
-  <img src="public/banner.webp" alt="Sujal Chhajed Neo-Brutalist Portfolio Banner" width="900" />
+  <img src="public/banner.webp" alt="Sujal Chhajed Portfolio Banner" width="900" />
 </p>
 
 <p align="center">
-  <b>BUILDING AI THAT SHIPS — FROM FINE-TUNED LLMS TO RESILIENT PRODUCTION SYSTEMS</b>
+  <b>BUILDING AI THAT SHIPS: FROM FINE-TUNED LLMS TO RESILIENT PRODUCTION SYSTEMS</b>
 </p>
 
 <p align="center">
@@ -22,7 +27,7 @@
     <img alt="Live Portfolio" src="https://img.shields.io/badge/▶_LIVE_PORTFOLIO-FFDE59?style=for-the-badge&logoColor=050505" />
   </a>
   &nbsp;
-  <a href="https://sujal-chhajed.vercel.app/">
+  <a href="https://sujalsc.vercel.app/">
     <img alt="Vercel Mirror" src="https://img.shields.io/badge/▲_VERCEL_MIRROR-5CE1E6?style=for-the-badge&logoColor=050505" />
   </a>
   &nbsp;
@@ -173,7 +178,7 @@ npm run dev
   &nbsp;
   <a href="https://x.com/sujal_chhajed"><img alt="X (Twitter)" src="https://img.shields.io/badge/X-050505?style=for-the-badge&logo=x&logoColor=white" /></a>
   &nbsp;
-  <a href="https://sujal-chhajed.vercel.app/"><img alt="Portfolio" src="https://img.shields.io/badge/Portfolio-7ED957?style=for-the-badge&logoColor=black" /></a>
+  <a href="https://sujalsc.vercel.app/"><img alt="Portfolio" src="https://img.shields.io/badge/Portfolio-7ED957?style=for-the-badge&logoColor=black" /></a>
 </p>
 
 ---

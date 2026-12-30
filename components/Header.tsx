@@ -43,7 +43,7 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
           >
             <div className="w-10 h-10 sm:w-11 sm:h-11 flex-shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform">
               <img
-                src="/logo-light.svg"
+                src="/logo-light.svg?v=2"
                 alt="Sujal Chhajed Logo"
                 width={40}
                 height={40}

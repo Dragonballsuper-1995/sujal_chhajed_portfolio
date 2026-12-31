@@ -17,7 +17,7 @@ body {
   touch-action: manipulation;
 }
 
-/* Section navigation directly jumps without scrolling */
+/* Disable native smooth-scroll so custom kinetic glide rAF runs without double-easing */
 html {
   position: relative;
   scroll-behavior: auto !important;

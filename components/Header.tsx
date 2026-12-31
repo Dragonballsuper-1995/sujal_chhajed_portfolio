@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Menu, X, FileText } from 'lucide-react';
 import { NavSection } from '../types';
 import { SujalWordmark } from './SujalWordmark';
@@ -19,6 +19,69 @@ const NAV_LINKS: { label: string; section: NavSection }[] = [
 
 const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openResumeModal }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navGroupRef = useRef<HTMLDivElement | null>(null);
+  const linkRefs = useRef<Partial<Record<NavSection, HTMLAnchorElement | null>>>({});
+  const progressRef = useRef<HTMLDivElement | null>(null);
+  const hasPlacedRef = useRef(false);
+  const [indicator, setIndicator] = useState({ x: 0, width: 0, visible: false, animate: false });
+
+  const updateIndicator = useCallback((section: NavSection, allowAnimate: boolean) => {
+    const container = navGroupRef.current;
+    const linkEl = linkRefs.current[section];
+    if (!container || !linkEl) return;
+
+    const cRect = container.getBoundingClientRect();
+    const lRect = linkEl.getBoundingClientRect();
+    if (lRect.width === 0) return;
+
+    setIndicator({
+      x: Math.round((lRect.left - cRect.left) * 100) / 100,
+      width: Math.round(lRect.width * 100) / 100,
+      visible: true,
+      animate: allowAnimate && hasPlacedRef.current,
+    });
+    hasPlacedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    updateIndicator(activeSection, true);
+  }, [activeSection, updateIndicator]);
+
+  useEffect(() => {
+    const handleResize = () => updateIndicator(activeSection, false);
+    window.addEventListener('resize', handleResize, { passive: true });
+    const fontsReady = document.fonts?.ready;
+    if (fontsReady) {
+      fontsReady.then(() => updateIndicator(activeSection, false)).catch(() => {});
+    }
+    return () => window.removeEventListener('resize', handleResize);
+  }, [activeSection, updateIndicator]);
+
+  // Subtle GPU-composited scroll progress rail beneath the navbar
+  useEffect(() => {
+    let rafId: number | null = null;
+    const updateProgress = () => {
+      rafId = null;
+      const el = progressRef.current;
+      if (!el) return;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, window.scrollY / max));
+      el.style.transform = `scaleX(${progress.toFixed(4)})`;
+    };
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateProgress);
+      }
+    };
+    updateProgress();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   const handleNav = (e: React.MouseEvent, section: NavSection) => {
     e.preventDefault();
@@ -60,20 +123,38 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-5">
-            {NAV_LINKS.map(({ label, section }) => (
-              <a
-                key={section}
-                href={section === NavSection.HERO ? '/' : `/${section}`}
-                onClick={(e) => handleNav(e, section)}
-                className={`font-mono text-xs uppercase font-bold tracking-wider transition-[color,transform] duration-100 py-1
-                  ${activeSection === section
-                    ? 'text-black border-b-2 border-neo-pink -translate-y-0.5'
-                    : 'text-muted hover:text-black'
-                  }`}
-              >
-                {label}
-              </a>
-            ))}
+            <div ref={navGroupRef} className="relative flex items-center gap-5">
+              {/* Gliding Neo-Pink Active Underline */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-0 bottom-0 h-[3px] bg-neo-pink will-change-transform motion-reduce:transition-none ${
+                  indicator.animate
+                    ? 'transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                    : ''
+                }`}
+                style={{
+                  transform: `translate3d(${indicator.x}px, 0, 0)`,
+                  width: `${indicator.width}px`,
+                  opacity: indicator.visible ? 1 : 0,
+                }}
+              />
+
+              {NAV_LINKS.map(({ label, section }) => (
+                <a
+                  key={section}
+                  ref={(el) => {
+                    linkRefs.current[section] = el;
+                  }}
+                  href={section === NavSection.HERO ? '/' : `/${section}`}
+                  onClick={(e) => handleNav(e, section)}
+                  aria-current={activeSection === section ? 'page' : undefined}
+                  className={`font-mono text-xs uppercase font-bold tracking-wider transition-colors duration-150 py-1.5
+                    ${activeSection === section ? 'text-black' : 'text-muted hover:text-black'}`}
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
 
             <button
               type="button"
@@ -100,6 +181,18 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
             </button>
           </div>
         </nav>
+
+        {/* Scroll Progress Hairline Rail */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-full h-[3px] bg-transparent overflow-hidden"
+        >
+          <div
+            ref={progressRef}
+            className="h-full w-full bg-neo-pink origin-left will-change-transform"
+            style={{ transform: 'scaleX(0)' }}
+          />
+        </div>
       </header>
 
       {/* Mobile Dropdown Menu */}

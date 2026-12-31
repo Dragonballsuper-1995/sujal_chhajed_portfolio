@@ -191,11 +191,17 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                 })}
               </div>
 
-              {activeTab === 'bio' && (
+              {/* Stacked CSS Grid keeps dossier height identical across all 3 tabs */}
+              <div className="grid grid-cols-1">
                 <div
                   id="dossier-panel-bio"
                   role="tabpanel"
-                  className="p-5 sm:p-6 font-mono text-xs sm:text-[13px] leading-relaxed text-ink space-y-3"
+                  aria-hidden={activeTab !== 'bio'}
+                  className={`col-start-1 row-start-1 p-5 sm:p-6 font-mono text-xs sm:text-[13px] leading-relaxed text-ink flex flex-col justify-center space-y-3 transition-opacity duration-150 ease-out motion-reduce:transition-none ${
+                    activeTab === 'bio'
+                      ? 'opacity-100 visible'
+                      : 'opacity-0 invisible pointer-events-none select-none'
+                  }`}
                 >
                   <p className="font-bold text-black">
                     Hey, I&apos;m Sujal — I build deterministic AI systems and resilient full-stack
@@ -206,13 +212,16 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                     now compiling LLMs to GGUF and shipping real-world web apps.
                   </p>
                 </div>
-              )}
 
-              {activeTab === 'systems' && (
                 <div
                   id="dossier-panel-systems"
                   role="tabpanel"
-                  className="p-5 sm:p-6 font-mono text-xs sm:text-[13px] leading-relaxed text-ink divide-y-2 divide-black/10"
+                  aria-hidden={activeTab !== 'systems'}
+                  className={`col-start-1 row-start-1 p-5 sm:p-6 font-mono text-xs sm:text-[13px] leading-relaxed text-ink flex flex-col justify-center divide-y-2 divide-black/10 transition-opacity duration-150 ease-out motion-reduce:transition-none ${
+                    activeTab === 'systems'
+                      ? 'opacity-100 visible'
+                      : 'opacity-0 invisible pointer-events-none select-none'
+                  }`}
                 >
                   <div className="pb-3 grid grid-cols-1 sm:grid-cols-[88px_1fr] gap-2 sm:gap-3 items-baseline">
                     <span className="inline-flex justify-center w-fit px-2 py-0.5 bg-neo-blue text-black border border-black text-[11px] font-bold uppercase">
@@ -239,13 +248,16 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                     </span>
                   </div>
                 </div>
-              )}
 
-              {activeTab === 'offclock' && (
                 <div
                   id="dossier-panel-offclock"
                   role="tabpanel"
-                  className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs leading-relaxed text-ink"
+                  aria-hidden={activeTab !== 'offclock'}
+                  className={`col-start-1 row-start-1 p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 content-center gap-3 font-mono text-xs leading-relaxed text-ink transition-opacity duration-150 ease-out motion-reduce:transition-none ${
+                    activeTab === 'offclock'
+                      ? 'opacity-100 visible'
+                      : 'opacity-0 invisible pointer-events-none select-none'
+                  }`}
                 >
                   <div className="p-3 bg-canvas border-2 border-black">
                     <strong className="text-black">F1</strong> · Spa-Francorchamps loyalist (in my
@@ -264,7 +276,7 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
                     craft.
                   </div>
                 </div>
-              )}
+              </div>
             </div>
 
             {/* 3 Equal-Height Color-Swatched Stat Plates */}

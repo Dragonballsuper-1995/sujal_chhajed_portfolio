@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 
 import ScrollToTopButton from './components/ScrollToTopButton';
 import ToastNotification from './components/ToastNotification';
@@ -45,22 +45,90 @@ const AppContent: React.FC = () => {
   // Sheet state for Project Case Study
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-  // Custom hook for scroll spy
-  const activeSection = useScrollSpy();
+  // Custom hook for scroll spy + optimistic nav target during kinetic glide
+  const scrollSpySection = useScrollSpy();
+  const [navTarget, setNavTarget] = useState<NavSection | null>(null);
+  const glideRafRef = useRef<number | null>(null);
+  const activeSection = navTarget ?? scrollSpySection;
   const [toast, setToast] = useState({ message: '', visible: false, type: 'success' as 'success' | 'error' });
 
-  const scrollToSection = useCallback((id: NavSection, updateHistory = true) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'auto', block: 'start' });
+  const cancelGlide = useCallback(() => {
+    if (glideRafRef.current !== null) {
+      window.cancelAnimationFrame(glideRafRef.current);
+      glideRafRef.current = null;
     }
+    setNavTarget(null);
+  }, []);
+
+  const scrollToSection = useCallback((id: NavSection, updateHistory = true, smooth = true) => {
+    cancelGlide();
+
+    const getTargetY = (): number => {
+      if (id === NavSection.HERO) return 0;
+      const divider = document.querySelector(`[data-section-divider="${id}"]`);
+      const target = divider ?? document.getElementById(id);
+      if (!target) return 0;
+      return Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - 64));
+    };
+
+    const targetY = getTargetY();
+    const startY = window.scrollY;
+    const distance = Math.abs(targetY - startY);
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!smooth || prefersReduced || distance < 4) {
+      window.scrollTo(0, targetY);
+    } else {
+      setNavTarget(id);
+      const duration = Math.min(820, Math.max(420, distance * 0.28 + 320));
+      const startTime = performance.now();
+
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3.2);
+        window.scrollTo(0, Math.round(startY + (targetY - startY) * eased));
+
+        if (t < 1) {
+          glideRafRef.current = window.requestAnimationFrame(step);
+        } else {
+          glideRafRef.current = null;
+          setNavTarget(null);
+        }
+      };
+
+      glideRafRef.current = window.requestAnimationFrame(step);
+    }
+
     if (updateHistory) {
       const targetPath = sectionToPath(id);
       if (window.location.pathname !== targetPath) {
         window.history.pushState({ section: id }, '', targetPath);
       }
     }
-  }, []);
+  }, [cancelGlide]);
+
+  // Interrupt kinetic glide immediately if the user manually scrolls
+  useEffect(() => {
+    const onUserScrollIntent = () => {
+      if (glideRafRef.current !== null) cancelGlide();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
+        onUserScrollIntent();
+      }
+    };
+    window.addEventListener('wheel', onUserScrollIntent, { passive: true });
+    window.addEventListener('touchstart', onUserScrollIntent, { passive: true });
+    window.addEventListener('keydown', onKeyDown, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', onUserScrollIntent);
+      window.removeEventListener('touchstart', onUserScrollIntent);
+      window.removeEventListener('keydown', onKeyDown);
+      if (glideRafRef.current !== null) {
+        window.cancelAnimationFrame(glideRafRef.current);
+      }
+    };
+  }, [cancelGlide]);
 
   // On page load or refresh: if URL has a section path (/about, /skills), jump to it directly
   useEffect(() => {
@@ -72,7 +140,7 @@ const AppContent: React.FC = () => {
     if (initialSection && initialSection !== NavSection.HERO) {
       // Allow DOM to settle before jumping
       const timer = setTimeout(() => {
-        scrollToSection(initialSection, false);
+        scrollToSection(initialSection, false, false);
       }, 60);
       return () => clearTimeout(timer);
     } else {
@@ -85,7 +153,7 @@ const AppContent: React.FC = () => {
     const handlePopState = () => {
       const section = pathToSection(window.location.pathname);
       if (section) {
-        scrollToSection(section, false);
+        scrollToSection(section, false, true);
       }
     };
     window.addEventListener('popstate', handlePopState);

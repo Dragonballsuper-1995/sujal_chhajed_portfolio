@@ -303,6 +303,7 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
   return (
     <div
       ref={containerRef}
+      data-section-divider={targetSectionId}
       className={`w-full relative flex items-center justify-center cursor-crosshair py-3.5 select-none ${className}`}
       aria-hidden="true"
     >

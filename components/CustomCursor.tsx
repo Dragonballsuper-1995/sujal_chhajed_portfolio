@@ -69,8 +69,7 @@ const CustomCursor: React.FC<CustomCursorProps> = ({ highContrast = false }) => 
 
     const isPaused = () =>
       document.hidden ||
-      document.documentElement.dataset.preloading === 'true' ||
-      document.body.style.overflow === 'hidden';
+      document.documentElement.dataset.preloading === 'true';
 
     const cancelPendingFrame = () => {
       if (rafId !== null) {

@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { Copy, Check, Send, Linkedin, Github, Instagram, Sparkles } from 'lucide-react';
+import { Copy, Check, Send, Linkedin, Github, Instagram, Sparkles, Mail, Phone, Eye, EyeOff } from 'lucide-react';
 import { XIcon } from './XIcon';
 import { NavSection } from '../types';
 import { PERSONAL_INFO } from '../constants';
@@ -16,15 +16,27 @@ const ContactSection: React.FC<ContactSectionProps> = ({
   copyToClipboard,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [phoneCopied, setPhoneCopied] = useState(false);
+  const [showPhone, setShowPhone] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+
+  const redactedPhone = '+91 93••• ••453';
+  const formattedPhone = '+91 93073 46453';
 
   const handleCopy = () => {
     navigator.clipboard.writeText(PERSONAL_INFO.email);
     setCopied(true);
     copyToClipboard(PERSONAL_INFO.email, 'email');
     setTimeout(() => setCopied(false), 2500);
+  };
+
+  const handleCopyPhone = () => {
+    navigator.clipboard.writeText(PERSONAL_INFO.phone);
+    setPhoneCopied(true);
+    copyToClipboard(PERSONAL_INFO.phone, 'phone');
+    setTimeout(() => setPhoneCopied(false), 2500);
   };
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
@@ -107,27 +119,80 @@ const ContactSection: React.FC<ContactSectionProps> = ({
               </p>
             </div>
 
-            {/* Direct Email Card */}
-            <div className="p-5 bg-white border-4 border-black shadow-neo">
-              <span className="font-mono text-xs uppercase font-bold text-black/70 block mb-1">
-                Direct Inquiries
-              </span>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <a
-                  href={`mailto:${PERSONAL_INFO.email}`}
-                  className="font-mono text-sm sm:text-base font-bold text-black hover:text-neo-pink hover:underline transition-colors break-all"
-                >
-                  {PERSONAL_INFO.email}
-                </a>
-                <button
-                  onClick={handleCopy}
-                  className="inline-flex items-center justify-center gap-1.5 font-mono text-xs font-bold px-3.5 py-2
-                    bg-neo-yellow text-black border-2 border-black hover:bg-neo-pink transition-all shadow-neo-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 whitespace-nowrap"
-                  title="Copy email to clipboard"
-                >
-                  {copied ? <Check size={14} className="text-black" /> : <Copy size={14} />}
-                  <span>{copied ? 'Copied!' : 'Copy'}</span>
-                </button>
+            {/* Direct Email & Redacted Phone Card */}
+            <div className="p-5 bg-white border-4 border-black shadow-neo space-y-4">
+              <div>
+                <span className="font-mono text-xs uppercase font-bold text-black/70 flex items-center gap-1.5 mb-1">
+                  <Mail size={12} />
+                  <span>Direct Inquiries</span>
+                </span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <a
+                    href={`mailto:${PERSONAL_INFO.email}`}
+                    className="font-mono text-sm sm:text-base font-bold text-black hover:text-neo-pink hover:underline transition-colors break-all"
+                  >
+                    {PERSONAL_INFO.email}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className="inline-flex items-center justify-center gap-1.5 font-mono text-xs font-bold px-3.5 py-2
+                      bg-neo-yellow text-black border-2 border-black hover:bg-neo-pink transition-all shadow-neo-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 whitespace-nowrap"
+                    title="Copy email to clipboard"
+                  >
+                    {copied ? <Check size={14} className="text-black" /> : <Copy size={14} />}
+                    <span>{copied ? 'Copied!' : 'Copy'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-3.5 border-t-2 border-black/15">
+                <span className="font-mono text-xs uppercase font-bold text-black/70 flex items-center gap-1.5 mb-1">
+                  <Phone size={12} />
+                  <span>Phone (Redacted)</span>
+                </span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {showPhone ? (
+                    <a
+                      href={`tel:${PERSONAL_INFO.phone.replace(/\s+/g, '')}`}
+                      className="font-mono text-sm sm:text-base font-bold text-black hover:text-neo-pink hover:underline transition-colors tabular-nums"
+                    >
+                      {formattedPhone}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowPhone(true)}
+                      className="font-mono text-sm sm:text-base font-bold text-black hover:text-neo-pink transition-colors text-left tabular-nums"
+                      title="Click to reveal full phone number"
+                    >
+                      {redactedPhone}
+                    </button>
+                  )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowPhone((prev) => !prev)}
+                      className="inline-flex items-center justify-center gap-1.5 font-mono text-xs font-bold px-3 py-2
+                        bg-white text-black border-2 border-black hover:bg-neo-yellow transition-all shadow-neo-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 whitespace-nowrap"
+                      title={showPhone ? 'Hide phone number' : 'Reveal phone number'}
+                      aria-label={showPhone ? 'Hide phone number' : 'Reveal phone number'}
+                    >
+                      {showPhone ? <EyeOff size={14} /> : <Eye size={14} />}
+                      <span>{showPhone ? 'Hide' : 'Reveal'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyPhone}
+                      className="inline-flex items-center justify-center gap-1.5 font-mono text-xs font-bold px-3.5 py-2
+                        bg-neo-yellow text-black border-2 border-black hover:bg-neo-pink transition-all shadow-neo-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 whitespace-nowrap"
+                      title="Copy phone number to clipboard"
+                    >
+                      {phoneCopied ? <Check size={14} className="text-black" /> : <Copy size={14} />}
+                      <span>{phoneCopied ? 'Copied!' : 'Copy'}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -209,12 +274,18 @@ const ContactSection: React.FC<ContactSectionProps> = ({
                     Delivered directly to my primary inbox
                   </p>
                 </div>
-                <div
-                  className="w-10 h-10 bg-white border-2 border-black flex items-center justify-center text-black font-bold text-lg shadow-[2px_2px_0px_0px_#000000] rotate-2 flex-shrink-0"
-                  aria-hidden="true"
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('contact-name-input')?.focus()}
+                  title="Jump to message form"
+                  aria-label="Jump to message form"
+                  className="w-10 h-10 bg-white border-2 border-black flex items-center justify-center text-black shadow-[2px_2px_0px_0px_#000000] rotate-2 flex-shrink-0 cursor-pointer
+                    hover:bg-neo-pink hover:text-white hover:-rotate-6 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_0px_#000000]
+                    active:translate-x-0.5 active:translate-y-0.5 active:shadow-none active:rotate-0
+                    transition-[transform,box-shadow,background-color,color] duration-150"
                 >
-                  ✉
-                </div>
+                  <Mail size={18} strokeWidth={2.5} />
+                </button>
               </div>
 
               {/* Form Body */}
@@ -239,6 +310,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({
                       <span className="text-neo-pink font-black">*</span>
                     </label>
                     <input
+                      id="contact-name-input"
                       type="text"
                       required
                       value={form.name}

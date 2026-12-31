@@ -21,7 +21,6 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
   const [mobileOpen, setMobileOpen] = useState(false);
   const navGroupRef = useRef<HTMLDivElement | null>(null);
   const linkRefs = useRef<Partial<Record<NavSection, HTMLAnchorElement | null>>>({});
-  const progressRef = useRef<HTMLDivElement | null>(null);
   const hasPlacedRef = useRef(false);
   const [indicator, setIndicator] = useState({ x: 0, width: 0, visible: false, animate: false });
 
@@ -56,32 +55,6 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
     }
     return () => window.removeEventListener('resize', handleResize);
   }, [activeSection, updateIndicator]);
-
-  // Subtle GPU-composited scroll progress rail beneath the navbar
-  useEffect(() => {
-    let rafId: number | null = null;
-    const updateProgress = () => {
-      rafId = null;
-      const el = progressRef.current;
-      if (!el) return;
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, window.scrollY / max));
-      el.style.transform = `scaleX(${progress.toFixed(4)})`;
-    };
-    const onScroll = () => {
-      if (rafId === null) {
-        rafId = window.requestAnimationFrame(updateProgress);
-      }
-    };
-    updateProgress();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-    };
-  }, []);
 
   const handleNav = (e: React.MouseEvent, section: NavSection) => {
     e.preventDefault();
@@ -181,18 +154,6 @@ const Header: React.FC<HeaderProps> = ({ activeSection, scrollToSection, openRes
             </button>
           </div>
         </nav>
-
-        {/* Scroll Progress Hairline Rail */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-full h-[3px] bg-transparent overflow-hidden"
-        >
-          <div
-            ref={progressRef}
-            className="h-full w-full bg-neo-pink origin-left will-change-transform"
-            style={{ transform: 'scaleX(0)' }}
-          />
-        </div>
       </header>
 
       {/* Mobile Dropdown Menu */}

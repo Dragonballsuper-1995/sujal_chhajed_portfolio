@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 
 interface AsciiSectionDividerProps {
   sectionNumber?: string;
@@ -9,6 +9,8 @@ interface AsciiSectionDividerProps {
 }
 
 const PRELOADER_COMPLETE_EVENT = 'sujal:preloader-complete';
+const DIVIDER_HIGHLIGHT_EVENT = 'sujal:divider-highlight';
+const AUTO_HOVER_DURATION_MS = 1300;
 const SEAM_HEIGHT = 16; // 16px slim seam line
 
 // ── Website Brand Colors Palette ─────────────────────────────────────────────
@@ -42,6 +44,9 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
   const mouseXRef = useRef<number>(-999);
   const isHoveredRef = useRef(false);
   const isChipHoveredRef = useRef(false);
+  const autoHoverRef = useRef(false);
+  const autoHoverTimerRef = useRef<number | null>(null);
+  const [isAutoHovered, setIsAutoHovered] = useState(false);
   const isInViewRef = useRef(false);
   const clickWaveRef = useRef<{ active: boolean; startTime: number }>({
     active: false,
@@ -126,7 +131,7 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
         }
       }
 
-      const isChipHoverActive = isChipHoveredRef.current;
+      const isChipHoverActive = isChipHoveredRef.current || autoHoverRef.current;
 
       for (let c = 0; c < cols; c++) {
         const x = c * cellW + cellW / 2;
@@ -173,7 +178,10 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
       }
 
       if (
-        (isHoveredRef.current || isChipHoveredRef.current || clickWaveRef.current.active) &&
+        (isHoveredRef.current ||
+          isChipHoveredRef.current ||
+          autoHoverRef.current ||
+          clickWaveRef.current.active) &&
         !isPaused()
       ) {
         rafId = requestAnimationFrame(render);
@@ -252,15 +260,48 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
       el.addEventListener('mousemove', handleMouseMove, { passive: true });
     }
 
+    const handleDividerHighlight = (e: Event) => {
+      const detail = (e as CustomEvent<{ sectionId?: string }>).detail;
+      if (!targetSectionId || detail?.sectionId !== targetSectionId) return;
+
+      if (autoHoverTimerRef.current !== null) {
+        window.clearTimeout(autoHoverTimerRef.current);
+      }
+
+      const rect = el?.getBoundingClientRect();
+      if (rect && rect.bottom > 0 && rect.top < window.innerHeight) {
+        isInViewRef.current = true;
+      }
+
+      autoHoverRef.current = true;
+      setIsAutoHovered(true);
+      updateRectAndSize();
+      scheduleRender();
+
+      autoHoverTimerRef.current = window.setTimeout(() => {
+        autoHoverTimerRef.current = null;
+        autoHoverRef.current = false;
+        setIsAutoHovered(false);
+        // Repaint one clean frame so the seam settles back to static ─┼─
+        scheduleRender();
+      }, AUTO_HOVER_DURATION_MS);
+    };
+
     window.addEventListener('resize', handleResize, { passive: true });
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener(PRELOADER_COMPLETE_EVENT, handlePreloaderComplete);
+    window.addEventListener(DIVIDER_HIGHLIGHT_EVENT, handleDividerHighlight);
 
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener(PRELOADER_COMPLETE_EVENT, handlePreloaderComplete);
+      window.removeEventListener(DIVIDER_HIGHLIGHT_EVENT, handleDividerHighlight);
+      if (autoHoverTimerRef.current !== null) {
+        window.clearTimeout(autoHoverTimerRef.current);
+        autoHoverTimerRef.current = null;
+      }
       if (el) {
         el.removeEventListener('mouseenter', handleMouseEnter);
         el.removeEventListener('mouseleave', handleMouseLeave);
@@ -269,7 +310,7 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
       requestRenderRef.current = null;
       cancelFrame();
     };
-  }, []);
+  }, [targetSectionId]);
 
   const handleChipMouseEnter = () => {
     isChipHoveredRef.current = true;
@@ -317,7 +358,11 @@ export const AsciiSectionDivider: React.FC<AsciiSectionDividerProps> = ({
         onClick={handleChipClick}
         onMouseEnter={handleChipMouseEnter}
         onMouseLeave={handleChipMouseLeave}
-        className="absolute z-10 flex items-stretch border-2 border-black shadow-[4px_4px_0px_0px_#000000] overflow-hidden transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000000] cursor-pointer"
+        className={`absolute z-10 flex items-stretch border-2 border-black overflow-hidden transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000000] cursor-pointer ${
+          isAutoHovered
+            ? '-translate-y-0.5 shadow-[5px_5px_0px_0px_#000000]'
+            : 'shadow-[4px_4px_0px_0px_#000000]'
+        }`}
         title={`Navigate to ${sectionTitle}`}
       >
         <div className="bg-black text-[#FFDE59] px-2.5 py-1 font-mono text-xs font-black flex items-center border-r-2 border-black">

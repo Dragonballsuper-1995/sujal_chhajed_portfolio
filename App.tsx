@@ -76,8 +76,17 @@ const AppContent: React.FC = () => {
     const distance = Math.abs(targetY - startY);
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const triggerDividerHighlight = () => {
+      if (id !== NavSection.HERO) {
+        window.dispatchEvent(
+          new CustomEvent('sujal:divider-highlight', { detail: { sectionId: id } })
+        );
+      }
+    };
+
     if (!smooth || prefersReduced || distance < 4) {
       window.scrollTo(0, targetY);
+      if (smooth) triggerDividerHighlight();
     } else {
       setNavTarget(id);
       const duration = Math.min(820, Math.max(420, distance * 0.28 + 320));
@@ -93,6 +102,7 @@ const AppContent: React.FC = () => {
         } else {
           glideRafRef.current = null;
           setNavTarget(null);
+          triggerDividerHighlight();
         }
       };
 

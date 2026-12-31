@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowDown, FileText, Sparkles, Terminal, ArrowUpRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowDown, FileText, Terminal, ArrowUpRight } from 'lucide-react';
 import { NavSection } from '../types';
 import { PERSONAL_INFO } from '../constants';
 import AsciiPhoto, { PhotoColorMode } from './AsciiPhoto';
@@ -21,11 +21,21 @@ interface HeroAboutStageProps {
  *   AsciiPhoto card on the left and bio, proof points, origin story, and CTAs
  *   on the right.
  */
+type DossierTab = 'bio' | 'systems' | 'offclock';
+
+const DOSSIER_TABS: { id: DossierTab; label: string; activeClass: string }[] = [
+  { id: 'bio', label: '01 // Bio', activeClass: 'bg-neo-blue text-black' },
+  { id: 'systems', label: '02 // Systems', activeClass: 'bg-neo-green text-black' },
+  { id: 'offclock', label: '03 // Off-Clock', activeClass: 'bg-neo-pink text-black' },
+];
+
 const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
   scrollToSection,
   openResumeModal,
   photoColorMode = 'photo-rgb',
 }) => {
+  const [activeTab, setActiveTab] = useState<DossierTab>('bio');
+
   return (
     <div className="relative w-full">
       {/* ══════════════════════════════════════════════════════════════════════
@@ -149,73 +159,138 @@ const HeroAboutStage: React.FC<HeroAboutStageProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Subtitle Plate, Bio, Proof Strip, Origin Story & CTAs */}
-          <div className="lg:col-span-7 flex flex-col space-y-5">
-            {/* Moved Hero Subtitle Plate */}
+          {/* Right Column: Minimal Specimen Dossier (3-Tab Card + 3 Stat Plates + CTAs) */}
+          <div className="lg:col-span-7 flex flex-col gap-5">
+            {/* 3-Tab Colored-Strip Dossier Card */}
             <div
-              className="p-4 bg-white border-2 border-black shadow-neo-sm boundary-plate"
+              className="bg-white border-2 border-black shadow-neo overflow-hidden boundary-plate"
               data-boundary="true"
             >
-              <p className="font-mono text-xs sm:text-sm text-ink font-medium leading-relaxed mb-2">
-                AI/ML Engineer &amp; Full-Stack Developer specializing in fine-tuned LLM
-                architectures, real-time inference optimization, and resilient full-stack systems.
-              </p>
-              <div className="flex items-center gap-2 font-mono text-xs text-muted">
-                <span className="w-2 h-2 rounded-full bg-neo-yellow border border-black inline-block shrink-0" />
-                <span>8+ Production Deployments • Sub-100ms Target Latency</span>
+              <div
+                className="flex border-b-2 border-black bg-canvas overflow-x-auto"
+                role="tablist"
+                aria-label="About dossier tabs"
+              >
+                {DOSSIER_TABS.map((tab, idx) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-controls={`dossier-panel-${tab.id}`}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex-1 px-3 sm:px-4 py-3 font-mono text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-colors duration-150 cursor-pointer
+                        ${idx < DOSSIER_TABS.length - 1 ? 'border-r-2 border-black' : ''}
+                        ${isActive ? tab.activeClass : 'bg-white text-muted hover:text-black hover:bg-canvas'}`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
 
-            {/* Short Narrative Bio & Credential */}
-            <div className="space-y-3 font-mono text-xs sm:text-sm leading-relaxed text-ink">
-              <p className="font-bold text-black leading-snug">
-                Hey! I&apos;m Sujal — I care about verified inference latency, mathematical
-                constraint satisfaction, and writing clean, deterministic code that runs reliably
-                in production environments.
-              </p>
-              <p className="text-gray-800 leading-relaxed text-xs sm:text-[13px]">
-                From fine-tuning open-source LLM weights (Phi-4, Llama 3.1) and compiling to GGUF,
-                to designing two-stage recommendation engines with XGBoost and crafting
-                offline-first PWA sync protocols, I focus on the bridge between machine learning
-                research and real software product.
-              </p>
-              <div className="pt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-gray-700">
-                <span className="inline-flex items-center gap-2 font-bold text-black uppercase tracking-wider">
-                  <span className="w-2.5 h-2.5 rounded-full bg-neo-green animate-pulse" />
-                  VIT Chennai &apos;27
-                </span>
-                <span className="text-black/30 font-bold">•</span>
-                <span className="text-gray-600 font-medium">
-                  Undergraduate in Computer Science &amp; Engineering
-                </span>
-              </div>
-            </div>
-
-            {/* Moved Compact 3-Item Proof Strip */}
-            <div
-              className="p-2.5 bg-white border-2 border-black shadow-neo-sm inline-flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-ink boundary-plate self-start"
-              data-boundary="true"
-            >
-              <span className="flex items-center gap-1.5 font-bold">
-                <Sparkles size={13} className="text-neo-pink shrink-0" /> 4 Fine-Tuned GGUF Models
-              </span>
-              <span className="text-black/30 font-bold">•</span>
-              <span className="font-medium">100% Deterministic Constraint Grounding</span>
-              <span className="text-black/30 font-bold">•</span>
-              <span className="font-medium">Offline-First LWW Cross-Device Sync</span>
-            </div>
-
-            {/* Origin Story Callout Box */}
-            <div className="p-3.5 bg-neo-yellow/15 border-2 border-black shadow-neo-sm">
-              <div className="flex items-start gap-2.5">
-                <Sparkles size={15} className="text-neo-pink shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <span className="font-mono text-[10px] font-black uppercase tracking-wider text-black bg-neo-yellow px-1.5 py-0.5 border border-black inline-block">
-                    Origin Story
-                  </span>
-                  <p className="font-mono text-xs text-gray-800 leading-relaxed pt-0.5">
-                    {PERSONAL_INFO.funFact}
+              {activeTab === 'bio' && (
+                <div
+                  id="dossier-panel-bio"
+                  role="tabpanel"
+                  className="p-5 sm:p-6 font-mono text-xs sm:text-[13px] leading-relaxed text-ink space-y-3"
+                >
+                  <p className="font-bold text-black">
+                    Hey, I&apos;m Sujal — I build deterministic AI systems and resilient full-stack
+                    products that stay fast in production.
                   </p>
+                  <p className="text-gray-700">
+                    VIT Chennai &apos;27 · B.Tech CSE (AI/ML). Started with competitive programming,
+                    now compiling LLMs to GGUF and shipping real-world web apps.
+                  </p>
+                </div>
+              )}
+
+              {activeTab === 'systems' && (
+                <div
+                  id="dossier-panel-systems"
+                  role="tabpanel"
+                  className="p-5 sm:p-6 font-mono text-xs sm:text-[13px] leading-relaxed text-ink divide-y-2 divide-black/10"
+                >
+                  <div className="pb-3 grid grid-cols-1 sm:grid-cols-[88px_1fr] gap-2 sm:gap-3 items-baseline">
+                    <span className="inline-flex justify-center w-fit px-2 py-0.5 bg-neo-blue text-black border border-black text-[11px] font-bold uppercase">
+                      LLM
+                    </span>
+                    <span>
+                      4 fine-tuned Q4_K_M GGUF models (~800 tok/s, 5-tier failover).
+                    </span>
+                  </div>
+                  <div className="py-3 grid grid-cols-1 sm:grid-cols-[88px_1fr] gap-2 sm:gap-3 items-baseline">
+                    <span className="inline-flex justify-center w-fit px-2 py-0.5 bg-neo-yellow text-black border border-black text-[11px] font-bold uppercase">
+                      RecSys
+                    </span>
+                    <span>
+                      Two-stage XGBoost DLRM with 100% hard constraint grounding.
+                    </span>
+                  </div>
+                  <div className="pt-3 grid grid-cols-1 sm:grid-cols-[88px_1fr] gap-2 sm:gap-3 items-baseline">
+                    <span className="inline-flex justify-center w-fit px-2 py-0.5 bg-neo-green text-black border border-black text-[11px] font-bold uppercase">
+                      Sync
+                    </span>
+                    <span>
+                      Offline-first LWW sync across Kotlin Android &amp; PWA clients.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'offclock' && (
+                <div
+                  id="dossier-panel-offclock"
+                  role="tabpanel"
+                  className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs leading-relaxed text-ink"
+                >
+                  <div className="p-3 bg-canvas border-2 border-black">
+                    <strong className="text-black">F1</strong> · Spa-Francorchamps loyalist (in my
+                    logo!).
+                  </div>
+                  <div className="p-3 bg-canvas border-2 border-black">
+                    <strong className="text-black">CP</strong> · Invariants &amp; deterministic
+                    logic.
+                  </div>
+                  <div className="p-3 bg-canvas border-2 border-black">
+                    <strong className="text-black">Cricket</strong> · Match-up &amp; win-prob
+                    analytics.
+                  </div>
+                  <div className="p-3 bg-canvas border-2 border-black">
+                    <strong className="text-black">Anime</strong> · Late-night watches &amp; UI
+                    craft.
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 3 Equal-Height Color-Swatched Stat Plates */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-white border-2 border-black border-t-[5px] border-t-neo-blue p-3.5 shadow-neo-sm">
+                <div className="font-sans text-xl sm:text-2xl font-black text-ink leading-none mb-1 tabular-nums">
+                  4 GGUF
+                </div>
+                <div className="font-mono text-[11px] font-bold uppercase text-gray-700">
+                  Fine-Tuned Models
+                </div>
+              </div>
+              <div className="bg-white border-2 border-black border-t-[5px] border-t-neo-yellow p-3.5 shadow-neo-sm">
+                <div className="font-sans text-xl sm:text-2xl font-black text-ink leading-none mb-1 tabular-nums">
+                  &lt;100ms
+                </div>
+                <div className="font-mono text-[11px] font-bold uppercase text-gray-700">
+                  Target Latency
+                </div>
+              </div>
+              <div className="bg-white border-2 border-black border-t-[5px] border-t-neo-green p-3.5 shadow-neo-sm">
+                <div className="font-sans text-xl sm:text-2xl font-black text-ink leading-none mb-1 tabular-nums">
+                  8+
+                </div>
+                <div className="font-mono text-[11px] font-bold uppercase text-gray-700">
+                  Shipped Systems
                 </div>
               </div>
             </div>
